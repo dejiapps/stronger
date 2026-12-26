@@ -13,9 +13,10 @@
   },
   "d1_databases": [
     {
+      // No database_id on purpose: wrangler finds the database by name in whichever account it's signed in to,
+      // so this file works for anyone's. An ID here would tie it to one account.
       "binding": "DB",
       "database_name": "stronger",
-      "database_id": "fbd4980b-6726-49bd-874e-675ca0dd75e7",
       "migrations_dir": "migrations"
     }
   ],

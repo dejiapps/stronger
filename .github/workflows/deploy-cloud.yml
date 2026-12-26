@@ -3,7 +3,8 @@
 #
 #   gh workflow run deploy-cloud.yml --ref master
 #
-# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Needs two repository secrets, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and a D1 database named "stronger"
+# in that account. First time: docs/cloud-setup.md.
 name: Deploy cloud
 
 on:
@@ -52,7 +53,8 @@ jobs:
           url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | tail -1)
           [ -n "$url" ] || { echo "::error::no address in the deploy output"; exit 1; }
           asset=$(grep -oE '/assets/[^"]+\.js' dist/index.html | head -1)
-          for _ in 1 2 3 4 5 6; do
+          # Up to about 3 minutes: a brand new address takes a while to start answering.
+          for _ in {1..36}; do
             page=$(curl -fsS --max-time 20 "$url" 2>/dev/null || true)
             [[ "$page" == *"$asset"* ]] && { echo "The live page is this build."; exit 0; }
             sleep 5

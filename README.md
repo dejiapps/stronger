@@ -100,6 +100,8 @@ cloud/
   web/         Preact + Vite web app, Material 3 with the phone's wallpaper colour
 ```
 
+First time, in your own Cloudflare account: follow [docs/cloud-setup.md](docs/cloud-setup.md).
+
 Three secrets: `SYNC_TOKEN` (the phone; reads and writes), `EDIT_TOKEN` (the stronger-data skill; reads, plus `/api/edit` and `/api/undo`, never `/api/sync`) and `READ_TOKEN` (the web app and anything else; read-only). Keep all three in `cloud/.secrets`.
 
 ```bash
