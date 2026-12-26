@@ -11,10 +11,10 @@ import kotlinx.serialization.Serializable
  * Kept here (not in the updater) so the rules below can be unit tested.
  */
 object ReleaseSource {
-    const val OWNER = "hassanaziz0012"
+    const val OWNER = "dejiapps"
     const val REPO = "stronger"
-    /** The id the released APKs install as; other builds (e2e) can't be updated from here. */
-    const val APP_ID = "app.stronger"
+    /** The id the released APKs install as; other builds (debug, e2e) can't be updated from here. */
+    const val APP_ID = "com.dejiapps.stronger"
     const val API_URL = "https://api.github.com/repos/$OWNER/$REPO/releases?per_page=50"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
     const val LANDING_PAGE = "https://stronger.hassandev.me"

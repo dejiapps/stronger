@@ -17,7 +17,7 @@ set -uo pipefail
 E2E_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$E2E_DIR")"
 export E2E_DIR ROOT
-export APP_ID=app.stronger.e2e
+export APP_ID=com.dejiapps.stronger.e2e
 export E2E_OUT="${E2E_OUT:-$ROOT/e2e/out}"
 export E2E_APK="${E2E_APK:-$ROOT/app/build/outputs/apk/e2e/app-e2e.apk}"
 
@@ -175,7 +175,7 @@ run_one() {
     # Whatever the test before left open: the notification shade, a system screen.
     adb_ shell cmd statusbar collapse >/dev/null 2>&1 || true
     adb_ shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-    adb_ uninstall app.stronger >/dev/null 2>&1 || true # tests 8 and 23
+    adb_ uninstall com.dejiapps.stronger >/dev/null 2>&1 || true # tests 8 and 23
     [ "$id" = 23 ] || fresh_app # 23 has only published releases
     logcat_clear
     if [ -n "$seed" ]; then

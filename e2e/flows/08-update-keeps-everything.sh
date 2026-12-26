@@ -1,7 +1,7 @@
 # 8. Updating the app keeps everything.
 # The last released version is installed and used, then this build goes on top of it.
 #
-# Uses the real app id (app.stronger), which is fine only because run.sh refuses anything that is
+# Uses the real app id (com.dejiapps.stronger), which is fine only because run.sh refuses anything that is
 # not an emulator. The published APK is signed with the real key, which CI doesn't have here, so
 # both APKs are signed again with one throwaway key.
 #
@@ -9,10 +9,14 @@
 # 2. `adb install -r` this build over it.
 # 3. The live workout resumes with its ticked set and can be finished, a new workout works, and a
 #    backup made by the new build still holds every seeded workout, template and exercise.
-APP_ID=app.stronger
+APP_ID=com.dejiapps.stronger
 SH="$E2E_DIR/shared"
 NEW_APK="${E2E_RELEASE_APK:-$ROOT/app/build/outputs/apk/release/app-release.apk}"
 [ -f "$NEW_APK" ] || fail "no release APK at $NEW_APK (./gradlew assembleRelease)"
+
+# Before the repo's first release there is nothing to update from.
+OLD_TAG=$(release_tag latest)
+[ -n "$OLD_TAG" ] || { echo "no release in $E2E_REPO yet: nothing to update from"; return 0; }
 
 WORK="$E2E_TEST_OUT/apks"
 download_release latest "$WORK/old"

@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.stronger"
+        applicationId = "com.dejiapps.stronger"
         minSdk = 33
         targetSdk = 37
         versionCode = 15
@@ -42,6 +42,10 @@ android {
     }
 
     buildTypes {
+        // Its own id and name ("Stronger Debug", src/debug/res), so it installs next to the released app.
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

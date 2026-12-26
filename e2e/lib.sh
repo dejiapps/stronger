@@ -7,7 +7,7 @@
 #
 # Everything that talks to the phone goes through adb_(), which always passes -s "$E2E_SERIAL".
 
-APP_ID="app.stronger.e2e"
+APP_ID="com.dejiapps.stronger.e2e"
 : "${E2E_SERIAL:?E2E_SERIAL is not set (run through e2e/run.sh)}"
 : "${E2E_DIR:?E2E_DIR is not set (run through e2e/run.sh)}"
 ROOT="${ROOT:-$(cd "$E2E_DIR/.." && pwd)}"
@@ -155,12 +155,15 @@ PY
 
 # --- published releases -------------------------------------------------------------------------
 
-E2E_REPO="${GITHUB_REPOSITORY:-hassanaziz0012/stronger}"
+E2E_REPO="${GITHUB_REPOSITORY:-dejiapps/stronger}"
 
-# release_tag latest|previous  -> the tag of the newest (or the one before it) published release.
+# release_tag latest|previous  -> the tag of the newest (or the one before it) published release; nothing when there is none.
 release_tag() {
-  local n=1; [ "$1" = previous ] && n=2
-  gh release list --repo "$E2E_REPO" --exclude-drafts --exclude-pre-releases --limit 5 --json tagName --jq '.[].tagName' | sed -n "${n}p"
+  local n=1 tags; [ "$1" = previous ] && n=2
+  # On its own line, so a failed call isn't taken to mean there is no release.
+  tags=$(gh release list --repo "$E2E_REPO" --exclude-drafts --exclude-pre-releases --limit 5 --json tagName --jq '.[].tagName') \
+    || { echo "FAIL: could not list the releases of $E2E_REPO" >&2; return 1; }
+  sed -n "${n}p" <<<"$tags"
 }
 
 # download_release latest|previous <dir>  -> its APK, as published, in <dir>.
@@ -247,7 +250,7 @@ logcat_save() { adb_ logcat -d > "$1" 2>&1 || true; }
 # Prints any crash or ANR that names the app, under either id (tests 8 and 23 use the real one).
 # Exit 0 means there was one.
 logcat_crash() {
-  awk -v pkg="app.stronger" '
+  awk -v pkg="com.dejiapps.stronger" '
     /FATAL EXCEPTION/ { n = 8; buf = $0 "\n"; found = index($0, pkg) > 0; next }
     n > 0 {
       buf = buf $0 "\n"
