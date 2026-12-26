@@ -3,8 +3,8 @@
 # `scripts/release.sh --publish --ci` bumps the version, commits and pushes master; this workflow does
 # the rest (end-to-end tests first) and creates the tag along with the release. So a machine without
 # the signing key can ship a release, and so can a Claude cloud session, which can't push tags.
-# When arch runs `scripts/release.sh --publish` itself, it pushes master and the tag together: the
-# master run sees the tag and stops, and the tag run skips publishing if arch has already done it.
+# When a computer with the key runs `scripts/release.sh --publish` itself, it pushes master and the tag together: the
+# master run sees the tag and stops, and the tag run skips publishing if that computer has already done it.
 #
 # The unit tests, lint and the APK run next to the end-to-end tests; publish waits for all of them, and is
 # the only job that sees the signing key: until then the APK carries the debug key.
@@ -155,6 +155,7 @@ jobs:
     env:
       TAG: ${{ needs.check.outputs.tag }}
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
 
@@ -211,6 +212,8 @@ jobs:
             old=$(cert "$(ls "$RUNNER_TEMP"/prev/*.apk | head -1)")
             [ "$new" = "$old" ] || { echo "::error::signed with a different key than $prev ($old); the phone could not update. Check the secrets."; exit 1; }
             echo "Same key as $prev."
+          else
+            echo "::notice::First release: every later one has to be signed with this same key (SHA-256 $new)."
           fi
 
       - name: Publish the GitHub release

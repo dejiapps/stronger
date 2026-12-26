@@ -10,7 +10,8 @@
 # Options
 #   --publish            bump the version, commit "Release X.Y.Z", tag vX.Y.Z, push, GitHub release.
 #                        Needs a clean working tree: commit the work first. Without --ci the APK must be
-#                        signed with the same key as the last release.
+#                        signed with the same key as the last release; the first release must not be signed
+#                        with the debug key. The first release also needs --notes or --notes-file.
 #   --bump KIND          patch (default), minor or major. Only with --publish.
 #   --version X.Y.Z      set the version instead of bumping. Only with --publish.
 #   --notes TEXT         release notes. Default: commit subjects since the last tag.
@@ -81,6 +82,10 @@ new_name=$old_name
 [ $ci = 1 ] && [ $publish = 0 ] && die "--ci needs --publish"
 [ $ci = 1 ] && [ $draft = 1 ] && die "--draft doesn't work with --ci: the Release workflow publishes the release"
 if [ $publish = 1 ]; then
+  # owner/name from origin's address. In a clone of a fork, gh otherwise goes by the "upstream" remote: it
+  # would compare with, and publish to, the repository this one was forked from.
+  GH_REPO=$(git remote get-url origin | sed -E 's#/*$##; s#\.git$##; s#^.*[/:]([^/:]+/[^/]+)$#\1#')
+  export GH_REPO
   [ $ci = 1 ] || command -v gh >/dev/null || die "gh is not installed"
   [ $ci = 1 ] || gh auth status >/dev/null 2>&1 || die "gh is not logged in (gh auth login); checked now so a release can't fail after the tag is pushed"
   [ -z "$(git status --porcelain)" ] || die "working tree is not clean; commit first"
@@ -143,7 +148,15 @@ check_certificate() {
   # On its own line, so a failed call isn't taken to mean there is no earlier release.
   releases=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '.[].tagName') || { why="could not list the releases"; return 1; }
   prev=$(grep -vx "v$new_name" <<<"$releases" | head -1 || true)
-  [ -n "$prev" ] || { say "no earlier release: certificate not compared"; return 0; }
+  if [ -z "$prev" ]; then
+    # Every later release has to carry the first one's key, so don't start with a computer's debug key.
+    if "$apksigner" verify --print-certs "$apk" | grep 'certificate DN:.*CN=Android Debug' >/dev/null; then
+      why="this would be the first release, and it's signed with this computer's debug key: set up keystore.properties first (docs/release-signing.md)"
+      return 1
+    fi
+    say "no earlier release: every later one has to be signed with this same key ($new)"
+    return 0
+  fi
   dir=$(mktemp -d)
   old=""
   gh release download "$prev" --pattern '*.apk' --dir "$dir" && old=$(cert "$(ls "$dir"/*.apk | head -1)")
