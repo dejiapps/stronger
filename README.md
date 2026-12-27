@@ -75,7 +75,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 The app installs as `com.dejiapps.stronger`. A debug build (`./gradlew assembleDebug`) installs next to it as `com.dejiapps.stronger.debug`, named "Stronger Debug"; the Kotlin package is `app.stronger` in both.
 
-Low-memory settings (`--no-daemon`, 2 workers, 1.5 GB heap) are in `gradle.properties`; point Gradle at JDK 21 with `org.gradle.java.home` in `~/.gradle/gradle.properties` if it isn't the default. The release build is signed with the debug key so it installs locally, unless a gitignored `keystore.properties` exists, in which case it uses that release key.
+Low-memory settings (`--no-daemon`, 2 workers, 1.5 GB heap) are in `gradle.properties`; point Gradle at JDK 21 with `org.gradle.java.home` in `~/.gradle/gradle.properties` if it isn't the default. The release build is signed with the debug key so it installs locally, unless a gitignored `keystore.properties` exists, in which case it uses that release key ([docs/release-signing.md](docs/release-signing.md)).
 
 ## Layout
 

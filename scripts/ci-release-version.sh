@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # For release.yml: decides whether the push being built is a release. Prints "new=true|false" and "tag=vX.Y.Z".
 # A tag push always is. A branch push is when it changed versionName and that version has no tag yet
-# (scripts/release.sh on arch pushes the tag along with the branch, and the tag's own run handles that).
+# (scripts/release.sh without --ci pushes the tag along with the branch, and the tag's own run handles that).
 # Uses GITHUB_REF_TYPE, GITHUB_REF_NAME and BEFORE (the branch's commit before the push).
 set -euo pipefail
 cd "$(dirname "$0")/.."
