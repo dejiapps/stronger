@@ -53,8 +53,9 @@ class ReorderAndUpdateUiTest : AppUi() {
     @Test fun draggingShowsOnlyNamesAndDropsWhereReleased() {
         val c = start()
         workout(c)
-        // Two of the eight exercises fill the screen; held, all of them are on it.
+        // It opens on the first exercise's page; exercises are dragged in the overview.
         assertEquals(0, shown("Push Up"))
+        tap("Overview")
         hold(names[0], 0f)
         assertEquals(true, reordering())
         for (n in names) assertEquals(n, true, shown(n) > 0)
@@ -66,7 +67,7 @@ class ReorderAndUpdateUiTest : AppUi() {
         release(names[0])
         assertEquals("first to last in one drag", listOf(2L, 3L, 4L, 5L, 6L, 7L, 8L, 1L), c.active.session.value!!.exercises.map { it.key })
         assertEquals(false, reordering())
-        assertEquals("the dropped exercise is on screen, in full", 1, shown(names[0]))
+        assertEquals("the dropped exercise is on screen", 1, shown(names[0]))
 
         hold(names[0], -700f)
         release(names[0])

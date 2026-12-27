@@ -40,6 +40,8 @@ data class AppSettings(
     val healthConnect: Boolean = false,
     /** Ask for reps in reserve after each working set. */
     val trackEffort: Boolean = true,
+    /** In a live workout, show the next exercise by itself once a set is ticked (see [exerciseAfter]). */
+    val autoAdvance: Boolean = true,
     /** When the deload suggestion was last dismissed. */
     val deloadDismissedAt: Long = 0,
     /** The month ("2026-10") whose recap card was last dismissed. */
@@ -93,6 +95,7 @@ class SettingsStore(private val context: Context) {
         val goal = intPreferencesKey("goal")
         val health = booleanPreferencesKey("health_connect")
         val effort = booleanPreferencesKey("track_effort")
+        val autoAdvance = booleanPreferencesKey("auto_advance")
         val deloadDismissed = longPreferencesKey("deload_dismissed")
         val recapDismissed = stringPreferencesKey("recap_dismissed")
         val healthSource = stringPreferencesKey("health_source")
@@ -125,6 +128,7 @@ class SettingsStore(private val context: Context) {
             weeklyGoal = this[K.goal] ?: d.weeklyGoal,
             healthConnect = this[K.health] ?: d.healthConnect,
             trackEffort = this[K.effort] ?: d.trackEffort,
+            autoAdvance = this[K.autoAdvance] ?: d.autoAdvance,
             deloadDismissedAt = this[K.deloadDismissed] ?: d.deloadDismissedAt,
             recapDismissed = this[K.recapDismissed] ?: d.recapDismissed,
             healthSource = this[K.healthSource] ?: d.healthSource,
@@ -153,6 +157,7 @@ class SettingsStore(private val context: Context) {
             p[K.goal] = s.weeklyGoal
             p[K.health] = s.healthConnect
             p[K.effort] = s.trackEffort
+            p[K.autoAdvance] = s.autoAdvance
             p[K.deloadDismissed] = s.deloadDismissedAt
             p[K.recapDismissed] = s.recapDismissed
             p[K.healthSource] = s.healthSource

@@ -74,6 +74,43 @@ fun Session.superset(a: Long, b: Long): Session {
 fun Session.removeFromSuperset(key: Long) =
     copy(exercises = exercises.map { if (it.key == key) it.copy(supersetId = null) else it }.dissolveLonelySupersets())
 
+private val SessionExercise.hasSetsLeft get() = sets.any { !it.done }
+
+/**
+ * The superset partner to do next once a set of [key] is ticked: the next exercise of its superset
+ * that still has a set to do, going round and round the group. Null outside a superset, and when
+ * only [key] itself (or nobody) has sets left.
+ */
+fun Session.supersetPartnerAfter(key: Long): SessionExercise? {
+    val ex = exercises.firstOrNull { it.key == key } ?: return null
+    val group = exercises.filter { ex.supersetId != null && it.supersetId == ex.supersetId }
+    val at = group.indexOfFirst { it.key == key }
+    return (1 until group.size).map { group[(at + it) % group.size] }.firstOrNull { it.hasSetsLeft }
+}
+
+/**
+ * Whether the rest starts once a set of [key] is ticked. In a superset it waits for the round to
+ * end: it holds off while an exercise further down the group still has a set to do.
+ */
+fun Session.restsAfter(key: Long): Boolean {
+    val next = supersetPartnerAfter(key) ?: return true
+    return exercises.indexOf(next) < exercises.indexOfFirst { it.key == key }
+}
+
+/**
+ * The exercise to show once a set of [key] is ticked, or null to stay on it. Inside a superset
+ * that's the next partner with a set left. Otherwise it stays until every set is done, then goes
+ * to the next exercise down the workout with sets left (after the whole superset, for one that's
+ * finished), going back to the top for any that were skipped.
+ */
+fun Session.exerciseAfter(key: Long): Long? {
+    val ex = exercises.firstOrNull { it.key == key } ?: return null
+    supersetPartnerAfter(key)?.let { return it.key }
+    if (ex.hasSetsLeft) return null
+    val last = if (ex.supersetId == null) exercises.indexOf(ex) else exercises.indexOfLast { it.supersetId == ex.supersetId }
+    return (exercises.drop(last + 1) + exercises.take(last + 1)).firstOrNull { it.hasSetsLeft }?.key
+}
+
 
 fun Session.addSet(exKey: Long) = updateExercise(exKey) { ex ->
     val last = ex.sets.lastOrNull()
