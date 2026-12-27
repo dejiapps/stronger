@@ -62,6 +62,7 @@ SETTINGS_DEFAULTS = {
     "setCountdownSeconds": 3,
     "goalGraceSeconds": 5,
     "keepScreenOn": True,
+    "floatingRest": False,
     "barWeightKg": 20.0,
     "plates": [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25],
     "otherPlates": None,

@@ -28,6 +28,8 @@ data class AppSettings(
     /** Seconds past a timed set's goal that still log just the goal, to allow for reaching Done; 0 logs the exact time. */
     val goalGraceSeconds: Int = 5,
     val keepScreenOn: Boolean = true,
+    /** Show the rest time in a small circle over other apps while Stronger is minimized (needs "Display over other apps"). */
+    val floatingRest: Boolean = false,
     val barWeightKg: Double = 20.0,
     /** Plate sizes in the user's unit, heaviest first. */
     val plates: List<Double> = DefaultKgPlates,
@@ -84,6 +86,7 @@ class SettingsStore(private val context: Context) {
         val setCountdown = intPreferencesKey("set_countdown")
         val goalGrace = intPreferencesKey("goal_grace")
         val screenOn = booleanPreferencesKey("screen_on")
+        val floatingRest = booleanPreferencesKey("floating_rest")
         val bar = doublePreferencesKey("bar")
         val plates = stringPreferencesKey("plates")
         val otherPlates = stringPreferencesKey("plates_other")
@@ -115,6 +118,7 @@ class SettingsStore(private val context: Context) {
             setCountdownSeconds = this[K.setCountdown] ?: d.setCountdownSeconds,
             goalGraceSeconds = this[K.goalGrace] ?: d.goalGraceSeconds,
             keepScreenOn = this[K.screenOn] ?: d.keepScreenOn,
+            floatingRest = this[K.floatingRest] ?: d.floatingRest,
             barWeightKg = this[K.bar] ?: d.barWeightKg,
             plates = this[K.plates]?.split(',')?.mapNotNull { it.toDoubleOrNull() } ?: d.plates,
             otherPlates = this[K.otherPlates]?.split(',')?.mapNotNull { it.toDoubleOrNull() },
@@ -142,6 +146,7 @@ class SettingsStore(private val context: Context) {
             p[K.setCountdown] = s.setCountdownSeconds
             p[K.goalGrace] = s.goalGraceSeconds
             p[K.screenOn] = s.keepScreenOn
+            p[K.floatingRest] = s.floatingRest
             p[K.bar] = s.barWeightKg
             p[K.plates] = s.plates.joinToString(",")
             s.otherPlates?.let { p[K.otherPlates] = it.joinToString(",") } ?: p.remove(K.otherPlates)
