@@ -171,6 +171,9 @@ import app.stronger.data.updateExercise
 import app.stronger.data.updateSet
 import app.stronger.ui.clean
 import app.stronger.ui.formatClock
+import app.stronger.ui.distanceUnit
+import app.stronger.ui.formatDistance
+import app.stronger.ui.formatDistanceNumber
 import app.stronger.ui.formatSeconds
 import app.stronger.ui.formatWeight
 import app.stronger.ui.formatWeightWithUnit
@@ -757,7 +760,7 @@ private fun ColumnHeaders(tracking: TrackingType, equipment: Equipment?, unit: S
         TrackingType.WEIGHT_REPS -> listOf(weightLabel, "reps")
         TrackingType.REPS -> listOf("reps")
         TrackingType.DURATION -> listOf("time")
-        TrackingType.DISTANCE_DURATION -> listOf("km", "min")
+        TrackingType.DISTANCE_DURATION -> listOf(distanceUnit.label, "min")
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
@@ -943,8 +946,8 @@ private fun SetRow(
                     }
                 }
                 TrackingType.DISTANCE_DURATION -> {
-                    NumberCell(set.distanceKm?.clean() ?: "", hint?.distanceKm?.clean() ?: "", true, set.done && live, targeted, Modifier.weight(1f), label = "$spoken distance") { t ->
-                        onChange { it.copy(distanceKm = t.toDoubleOrNull()) }
+                    NumberCell(set.distanceKm?.let { formatDistanceNumber(it) } ?: "", hint?.distanceKm?.let { formatDistanceNumber(it) } ?: "", true, set.done && live, targeted, Modifier.weight(1f), label = "$spoken distance") { t ->
+                        onChange { it.copy(distanceKm = t.toDoubleOrNull()?.let(distanceUnit::toKm)) }
                     }
                     NumberCell(set.seconds?.let { (it / 60.0).clean() } ?: "", hint?.seconds?.let { (it / 60.0).clean() } ?: "", true, set.done && live, targeted, Modifier.weight(1f), label = "$spoken time",
                         // Stored in whole seconds, so 1.01 is 61 s, which reads back as 1.02: compare the seconds, not the text.
@@ -1081,7 +1084,7 @@ private fun previousText(p: SetEntity, tracking: TrackingType, unit: WeightUnit)
     TrackingType.WEIGHT_REPS -> "${formatWeight(p.load ?: 0.0, unit)} × ${formatReps(p.reps, p.pauseReps)}"
     TrackingType.REPS -> "× ${formatReps(p.reps, p.pauseReps)}"
     TrackingType.DURATION -> formatSeconds(p.seconds ?: 0)
-    TrackingType.DISTANCE_DURATION -> "${(p.distanceKm ?: 0.0).clean()} km"
+    TrackingType.DISTANCE_DURATION -> formatDistance(p.distanceKm ?: 0.0)
 }
 
 /** Typed minutes, like 1.5, as whole seconds. */

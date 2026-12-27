@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VolumeUp
@@ -81,6 +82,7 @@ import app.stronger.data.AppSettings
 import app.stronger.data.BackupManager
 import app.stronger.data.DefaultKgPlates
 import app.stronger.data.DefaultLbPlates
+import app.stronger.data.DistanceUnit
 import app.stronger.data.WeightUnit
 import app.stronger.data.withUnit
 import app.stronger.health.HealthSync
@@ -202,6 +204,19 @@ private fun LazyListScope.workoutSettings(settings: AppSettings, update: Update,
                         ToggleButton(
                             checked = settings.unit == u,
                             onCheckedChange = { update { s -> s.withUnit(u) } },
+                            shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                        ) { Text(u.label) }
+                    }
+                }
+            }
+        },
+        {
+            Row1(Icons.Outlined.Route, "Distance unit", null, it) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                    DistanceUnit.entries.forEachIndexed { i, u ->
+                        ToggleButton(
+                            checked = settings.distanceUnit == u,
+                            onCheckedChange = { update { s -> s.copy(distanceUnit = u) } },
                             shapes = if (i == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
                         ) { Text(u.label) }
                     }

@@ -1,5 +1,9 @@
 package app.stronger.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.stronger.data.DistanceUnit
 import app.stronger.data.MeasureKind
 import app.stronger.data.SetEntity
 import app.stronger.data.SessionSet
@@ -20,6 +24,19 @@ fun Double.clean(maxDecimals: Int = 2): String {
     // Only decimals: without a point, the zeros are part of the number.
     return if ('.' in text) text.trimEnd('0').trimEnd('.') else text
 }
+
+/**
+ * The unit distances are shown and typed in, kept in step with the setting by [app.stronger.AppContainer].
+ * It's read from so many formatters that it lives here rather than being handed to each; as Compose
+ * state, screens showing a distance redraw when it changes.
+ */
+var distanceUnit by mutableStateOf(DistanceUnit.KM)
+
+/** A distance in the chosen unit, without its label: "5", "3.11". */
+fun formatDistanceNumber(km: Double, decimals: Int = 2): String = distanceUnit.fromKm(km).clean(decimals)
+
+/** "5 km" or "3.11 mi". */
+fun formatDistance(km: Double, decimals: Int = 2): String = "${formatDistanceNumber(km, decimals)} ${distanceUnit.label}"
 
 fun WeightUnit.fromKg(kg: Double): Double = kg * perKg
 fun WeightUnit.toKg(value: Double): Double = value / perKg
@@ -122,7 +139,7 @@ fun formatSetValues(
         TrackingType.WEIGHT_REPS -> "${formatWeightWithUnit(load ?: 0.0, unit)}${alsoWeighs?.let { " ($it)" }.orEmpty()} × ${formatReps(reps, pauses)}"
         TrackingType.REPS -> "${formatReps(reps, pauses)} reps"
         TrackingType.DURATION -> formatSeconds(seconds ?: 0)
-        TrackingType.DISTANCE_DURATION -> "${(distanceKm ?: 0.0).clean()} km · ${formatClock((seconds ?: 0).toLong())}"
+        TrackingType.DISTANCE_DURATION -> "${formatDistance(distanceKm ?: 0.0)} · ${formatClock((seconds ?: 0).toLong())}"
     }
 
 private val zone get() = ZoneId.systemDefault()
