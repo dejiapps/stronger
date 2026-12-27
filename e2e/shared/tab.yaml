@@ -1,4 +1,4 @@
-# Taps a bottom-bar tab. env: TAB = Profile | History | Workout | Exercises
+# Taps a bottom-bar tab. env: TAB = Workout | History | Exercises | Profile
 # (The tab bar is only visible on the four tab screens.)
 appId: ${APP_ID}
 ---

@@ -97,7 +97,7 @@ e2e/
 | `shared/done.yaml` | — | taps *Done* on the finished screen, waits for the Workout tab |
 | `shared/pick-downloads.yaml` | — | opens the Downloads folder in Android's file picker |
 | `shared/restore-and-go-home.yaml` | — | launch, `restore-seed.yaml`, back to the Workout tab |
-| `shared/tab.yaml` | `TAB` | taps a bottom tab: `Profile`, `History`, `Workout`, `Exercises` |
+| `shared/tab.yaml` | `TAB` | taps a bottom tab: `Workout`, `History`, `Exercises`, `Profile` |
 | `shared/go-to-settings.yaml` | — | Profile → Settings |
 | `shared/restore-seed.yaml` | — | Settings → *Restore a backup* → the real file picker → *Downloads* → `stronger-seed.json` → confirm → waits for *Restored* |
 

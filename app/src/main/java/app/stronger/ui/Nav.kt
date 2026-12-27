@@ -128,10 +128,10 @@ class Nav(private val c: NavHostController, private val host: Lifecycle) {
 private data class Tab(val route: Any, val label: String, val selected: ImageVector, val unselected: ImageVector)
 
 private val tabs = listOf(
-    Tab(ProfileTab, "Profile", Icons.Filled.Person, Icons.Outlined.Person),
-    Tab(HistoryTab, "History", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
     Tab(WorkoutTab, "Workout", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle),
+    Tab(HistoryTab, "History", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
     Tab(ExercisesTab, "Exercises", Icons.Filled.FitnessCenter, Icons.Outlined.FitnessCenter),
+    Tab(ProfileTab, "Profile", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 @Composable
