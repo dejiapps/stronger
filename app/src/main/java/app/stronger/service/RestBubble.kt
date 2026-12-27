@@ -75,8 +75,7 @@ class RestBubble(service: Context) {
     private var target: TargetView? = null
     private val params = WindowManager.LayoutParams(
         size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        PixelFormat.TRANSLUCENT,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
     ).apply { gravity = Gravity.TOP or Gravity.START }
 
     private var last: Triple<Session?, Boolean, Boolean> = Triple(null, true, false)
@@ -111,13 +110,10 @@ class RestBubble(service: Context) {
         val side = (TARGET_DP * density).toInt()
         val p = WindowManager.LayoutParams(
             side, side, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            val (w, h) = screen()
-            x = (w - side) / 2
-            y = h - side - (TARGET_BOTTOM_DP * density).toInt()
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = (TARGET_BOTTOM_DP * density).toInt()
         }
         if (runCatching { wm.addView(t, p) }.isSuccess) target = t
     }
@@ -127,13 +123,13 @@ class RestBubble(service: Context) {
         target = null
     }
 
-    /** Whether the circle's middle is on the X. */
+    /** Whether the circle's middle is on the X. Measured on screen: a window's x and y start below the status bar. */
     private fun overTarget(): Boolean {
-        val (w, h) = screen()
-        val side = TARGET_DP * density
-        val tx = w / 2f
-        val ty = h - TARGET_BOTTOM_DP * density - side / 2
-        return hypot(params.x + size / 2f - tx, params.y + size / 2f - ty) < side * 0.75f
+        val c = circle ?: return false
+        val t = target ?: return false
+        val a = IntArray(2).also(c::getLocationOnScreen)
+        val b = IntArray(2).also(t::getLocationOnScreen)
+        return hypot(a[0] + c.width / 2f - (b[0] + t.width / 2f), a[1] + c.height / 2f - (b[1] + t.height / 2f)) < t.width * 0.75f
     }
 
     private fun open() {
@@ -161,9 +157,8 @@ class RestBubble(service: Context) {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
                     if (!dragging && (abs(dx) > slop || abs(dy) > slop)) { dragging = true; showTarget() }
                     if (dragging) {
-                        val (w, h) = screen()
-                        params.x = (startX + dx).toInt().coerceIn(0, (w - size).coerceAtLeast(0))
-                        params.y = (startY + dy).toInt().coerceIn(0, (h - size).coerceAtLeast(0))
+                        params.x = (startX + dx).toInt()
+                        params.y = (startY + dy).toInt()
                         runCatching { wm.updateViewLayout(view, params) }
                         target?.let { val over = overTarget(); if (it.armed != over) { it.armed = over; it.invalidate() } }
                     }
@@ -174,7 +169,14 @@ class RestBubble(service: Context) {
                     hideTarget()
                     when {
                         drop -> { logic.dismiss(); params.x = startX; params.y = startY; update(last.first, last.second, last.third) }
-                        dragging -> prefs.edit().putInt("x", params.x).putInt("y", params.y).apply()
+                        dragging -> {
+                            // The system keeps the window on screen; remember where it really ended up.
+                            val (w, h) = screen()
+                            params.x = params.x.coerceIn(0, (w - size).coerceAtLeast(0))
+                            params.y = params.y.coerceIn(0, (h - size).coerceAtLeast(0))
+                            runCatching { wm.updateViewLayout(view, params) }
+                            prefs.edit().putInt("x", params.x).putInt("y", params.y).apply()
+                        }
                         e.actionMasked == MotionEvent.ACTION_UP -> open()
                     }
                 }
@@ -186,7 +188,7 @@ class RestBubble(service: Context) {
     private companion object {
         const val WINDOW_DP = 76f
         const val TARGET_DP = 64f
-        const val TARGET_BOTTOM_DP = 72f
+        const val TARGET_BOTTOM_DP = 96f
     }
 }
 
