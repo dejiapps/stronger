@@ -1,6 +1,9 @@
 package app.stronger
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import app.stronger.data.ActiveWorkout
 import app.stronger.data.AppDatabase
@@ -33,11 +36,23 @@ class StrongerApp : Application() {
         WorkoutService.createChannels(this)
         Updater.createChannel(this)
         container = AppContainer(this)
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            private var started = 0
+            override fun onActivityStarted(activity: Activity) { started++; container.appVisible.value = true }
+            override fun onActivityStopped(activity: Activity) { started = (started - 1).coerceAtLeast(0); container.appVisible.value = started > 0 }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
     }
 }
 
 class AppContainer(private val app: Application) {
     val scope = MainScope()
+    /** Whether any of the app's screens is showing; the floating rest timer is for when none is. */
+    val appVisible = MutableStateFlow(false)
     val db = AppDatabase.create(app)
     val settings = SettingsStore(app)
     val health = HealthSync(app, db, settings, scope)

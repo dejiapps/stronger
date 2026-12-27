@@ -1,5 +1,14 @@
 package app.stronger.ui.workout
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.OpenInFull
@@ -349,6 +358,7 @@ fun SessionEditorScreen(
     // The exercise being replaced and the one picked for it, while asking for how long.
     var replaceFor by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
     var timerSheet by rememberSaveable { mutableStateOf(false) }
+    var restSheet by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
     // Sets that look like typos, checked when finishing.
     var suspects by remember { mutableStateOf(emptyList<Suspect>()) }
@@ -413,9 +423,10 @@ fun SessionEditorScreen(
                         IconButton(onClick = { if (session.isPaused) c.active.resume() else c.active.pause() }) {
                             if (session.isPaused) Icon(Icons.Filled.PlayArrow, "Resume workout") else Icon(Icons.Filled.Pause, "Pause workout")
                         }
-                        IconButton(onClick = { timerSheet = true }) {
-                            Icon(if (session.restEndsAt != null) Icons.Filled.Timer else Icons.Outlined.Timer, "Rest timer")
-                        }
+                        val restEndsAt = session.restEndsAt
+                        val resting by remember(restEndsAt) { derivedStateOf { restEndsAt != null && restEndsAt > clock!!.value } }
+                        if (resting && session.setTimer == null) RestPill(session, onClick = { restSheet = true })
+                        else IconButton(onClick = { timerSheet = true }) { Icon(Icons.Outlined.Timer, "Rest timer") }
                     }
                     Button(
                         onClick = {
@@ -591,15 +602,6 @@ fun SessionEditorScreen(
                 ) {
                     shownPause?.let { PausedToolbar(it, clock.value) }
                 }
-                val restEndsAt = session.restEndsAt
-                val resting by remember(restEndsAt) { derivedStateOf { restEndsAt != null && restEndsAt > clock.value } }
-                AnimatedVisibility(
-                    session.setTimer == null && resting,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    RestToolbar(session, clock.value)
-                }
                 // Holds the last timer while sliding away, so the toolbar doesn't empty out mid-exit.
                 var shownTimer by remember { mutableStateOf(session.setTimer) }
                 session.setTimer?.let { shownTimer = it }
@@ -712,6 +714,7 @@ fun SessionEditorScreen(
             },
         )
     }
+    if (restSheet) RestSheet(session, onDismiss = { restSheet = false })
     if (timerSheet) {
         RestPickerSheet(
             title = "Start a rest timer", current = null, allowDefault = false, defaultSeconds = settings.defaultRestSeconds,
@@ -1028,33 +1031,63 @@ private fun PausedToolbar(since: Long, now: Long) {
     }
 }
 
+/** The rest countdown in the app bar: its fill drains from the right as the rest runs down. Tap for [RestSheet]. */
 @Composable
-private fun RestToolbar(session: Session, now: Long) {
-    val active = LocalContext.current.container.active
+private fun RestPill(session: Session, onClick: () -> Unit) {
+    val now = rememberClock().value
     val left = (((session.restEndsAt ?: now) - now) / 1000).coerceAtLeast(0)
-    val total = session.restTotalSeconds.coerceAtLeast(1)
-    androidx.compose.material3.Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
+    val fraction by animateFloatAsState(
+        (left.toFloat() / session.restTotalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
+        tween(1000, easing = LinearEasing),
+    )
+    val fill = MaterialTheme.colorScheme.primaryContainer
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shadowElevation = 6.dp,
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = "Resting, ${formatClock(left)} left" },
     ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { active.adjustRest(-15) }) { Text("−15") }
-                Text(
-                    formatClock(left),
-                    style = MaterialTheme.typography.displaySmallEmphasized.copy(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                TextButton(onClick = { active.adjustRest(15) }) { Text("+15") }
-                FilledTonalButton(onClick = { active.skipRest() }, shapes = ButtonDefaults.shapes()) { Text("Skip") }
-            }
+        Row(
+            Modifier.drawBehind { drawRect(fill, size = Size(size.width * fraction, size.height)) }
+                .padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Timer, null, Modifier.size(18.dp))
+            Text(
+                formatClock(left),
+                style = MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+    }
+}
+
+/** The running rest, with the buttons to change it. Closes itself when the rest is over. */
+@Composable
+private fun RestSheet(session: Session, onDismiss: () -> Unit) {
+    val active = LocalContext.current.container.active
+    val now = rememberClock().value
+    val endsAt = session.restEndsAt
+    if (endsAt == null || endsAt <= now) {
+        LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    val left = (endsAt - now) / 1000
+    val total = session.restTotalSeconds.coerceAtLeast(1)
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Resting", style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatClock(left), style = MaterialTheme.typography.displayLargeEmphasized.copy(fontFeatureSettings = "tnum"))
             LinearWavyProgressIndicator(
                 progress = { 1f - left.toFloat() / total },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).size(width = 260.dp, height = 10.dp),
+                modifier = Modifier.padding(vertical = 12.dp).size(width = 260.dp, height = 10.dp),
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(onClick = { active.adjustRest(-15) }, shapes = ButtonDefaults.shapes()) { Text("−15") }
+                FilledTonalButton(onClick = { active.adjustRest(15) }, shapes = ButtonDefaults.shapes()) { Text("+15") }
+                Button(onClick = { active.skipRest(); onDismiss() }, shapes = ButtonDefaults.shapes()) { Text("Skip") }
+            }
         }
     }
 }

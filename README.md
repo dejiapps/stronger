@@ -21,7 +21,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - Count plates: for a machine with no weights written on its plates, choose "Count plates" in the exercise's menu, name the machine once, and log "7 plates × 10". Previous sets, records, est. 1RM, targets and plateau checks then go by plates on that machine, apart from your sets in kg and from other machines. If you ever find out what a plate weighs, enter it: every set done there, past ones too, shows its kg and counts towards volume. Until then those sets stay out of volume totals.
 - "Previous" column with last time's matching set (warm-ups pair with warm-ups). Tap it to copy; blank fields are filled from it when you tick the set (after a rest-paused set, with the reps before the first pause). An exercise added during a workout starts with as many sets as last time.
 - Set types: warm-up, drop set, failure. Swipe a set left to delete it (Undo brings it back).
-- Rest timer starts automatically when you complete a set (per-exercise or default rest, off per exercise). ±15 s and skip in-app and from the notification.
+- Rest timer starts automatically when you complete a set (per-exercise or default rest, off per exercise). While you rest, the app bar shows the time left in a small pill; tap it for ±15 s and skip, which are also on the notification.
 - Supersets (rest starts after the last exercise in the round), exercise notes (one-time for this workout, or sticky so they show every time; past notes appear in the exercise history), reorder, replace, remove. Hold an exercise's name and drag it anywhere, in the live workout, a template or a past workout, including into another section; while you drag, only the names show, so the whole workout fits on the screen.
 - Live PR detection: a trophy appears on the set the moment you beat a record. Before you lift, an outlined trophy marks sets whose numbers would set one, and "+1 rep" marks sets one rep short of one.
 - Typo check: finishing with a set far beyond your best (225 kg for 22.5, 100 reps for 10) asks whether it's right before it becomes an unbeatable record. Editing or deleting an old workout re-awards trophies on the workouts after it.
@@ -32,6 +32,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - "Ready to progress" badge: an exercise earns it when every working set meets its goal (the top of the rep range, the reps a template started the set with, or the time a duration set's timer ran to), and keeps it until a session falls short again, which the first heavier or longer one usually does.
 - Pause the workout to go and do something else (top bar or notification) and resume later: the time in between doesn't count towards its duration. Ticking a set, or starting a timer, resumes it too.
 - Set timer for duration sets: counts up to the time typed into the set (else last time's), with a tick and a short buzz where last time ended. Open it full screen for a clock you can read from the floor, inside a ring that fills towards the goal.
+- Floating rest timer (Settings > Timers, off by default; needs "Display over other apps"): while you rest with Stronger minimized, a small circle shows the time left over whatever is on screen. Drag it anywhere, tap it to return to the workout, drag it to the X to dismiss it. When the rest runs out it stays and counts past zero until you return.
 - Ongoing notification, promoted to an Android 16 Live Update, with rest progress, "up next", ±15 s, skip and "Complete set". Vibration and sound when rest is over; the sound ducks music instead of pausing it.
 - Keeps the screen on while a workout is open (setting).
 - Focus metrics: pick per exercise what to watch (volume total/best set/average, top weight, best est. 1RM, total/most/average reps, total/longest/average time, distance), shown as chips beside the exercise in live workouts, workout history and the exercise page, with the % change since last session. Warm-ups don't count. Defaults to volume (reps for bodyweight/assisted, time for timed, distance for cardio).
@@ -85,7 +86,7 @@ app/src/main/java/app/stronger/
   data/      Room entities + DAOs, repository, the live workout (ActiveWorkout), pure session edits
              and records (SessionOps), plates per machine (Machines), targets, plateaus and trends (Insights), settings (DataStore), and JSON backup
   health/    HealthSync (Health Connect read/write) and the privacy screen it links to
-  service/   WorkoutService: foreground notification / Live Update and rest alerts
+  service/   WorkoutService: foreground notification / Live Update and rest alerts; RestBubble: the floating rest timer
   ui/        Navigation, theme, formatting, charts and one package per tab
 ```
 

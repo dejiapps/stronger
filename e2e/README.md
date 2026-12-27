@@ -151,8 +151,9 @@ For `.sh` tests (all shell helpers run against `adb -s "$E2E_SERIAL"` only):
 
 - Maestro's `launchApp` grants every permission. A test about a permission prompt starts the app
   with `app_start` instead (test 24).
-- After a tick, the rest toolbar covers the bottom of the live workout. Fill in lower sets first.
-  "Skip" is on it and on the effort row, so detect a rest by `\+15`.
+- During a rest the app bar shows a pill described as "Resting, 4:16 left": detect a rest, and read
+  its time, by that. A bare time like "4:5[0-9]" also matches the status bar clock at 4:55. Its
+  −15, +15 and Skip are in the sheet a tap on it opens ("Skip" is on the effort row too).
 - `restore-seed.yaml` ends on Settings, which has no tab bar: go `back` first.
 - Reading a countdown twice on a slow emulator can take 15 s: count the time that passed (test 10).
 - The CI runner has no `rg`; use `grep` in scripts that run there.
