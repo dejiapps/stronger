@@ -32,6 +32,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - "Ready to progress" badge: an exercise earns it when every working set meets its goal (the top of the rep range, the reps a template started the set with, or the time a duration set's timer ran to), and keeps it until a session falls short again, which the first heavier or longer one usually does.
 - Pause the workout to go and do something else (top bar or notification) and resume later: the time in between doesn't count towards its duration. Ticking a set, or starting a timer, resumes it too.
 - Set timer for duration sets: counts up to the time typed into the set (else last time's), with a tick and a short buzz where last time ended. Open it full screen for a clock you can read from the floor, inside a ring that fills towards the goal.
+- Floating rest timer (Settings > Timers, off by default; needs "Display over other apps"): while you rest with Stronger minimized, a small circle shows the time left over whatever is on screen. Drag it anywhere, tap it to return to the workout, drag it to the X to dismiss it. When the rest runs out it stays and counts past zero until you return.
 - Ongoing notification, promoted to an Android 16 Live Update, with rest progress, "up next", ±15 s, skip and "Complete set". Vibration and sound when rest is over; the sound ducks music instead of pausing it.
 - Keeps the screen on while a workout is open (setting).
 - Focus metrics: pick per exercise what to watch (volume total/best set/average, top weight, best est. 1RM, total/most/average reps, total/longest/average time, distance), shown as chips beside the exercise in live workouts, workout history and the exercise page, with the % change since last session. Warm-ups don't count. Defaults to volume (reps for bodyweight/assisted, time for timed, distance for cardio).
@@ -85,7 +86,7 @@ app/src/main/java/app/stronger/
   data/      Room entities + DAOs, repository, the live workout (ActiveWorkout), pure session edits
              and records (SessionOps), plates per machine (Machines), targets, plateaus and trends (Insights), settings (DataStore), and JSON backup
   health/    HealthSync (Health Connect read/write) and the privacy screen it links to
-  service/   WorkoutService: foreground notification / Live Update and rest alerts
+  service/   WorkoutService: foreground notification / Live Update and rest alerts; RestBubble: the floating rest timer
   ui/        Navigation, theme, formatting, charts and one package per tab
 ```
 

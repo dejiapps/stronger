@@ -35,13 +35,17 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
  * Keeps a workout alive while the app is in the background: an ongoing notification (promoted to
- * a Live Update on Android 16+) with the rest countdown or set stopwatch, and an alert when rest is over.
+ * a Live Update on Android 16+) with the rest countdown or set stopwatch, an alert when rest is over,
+ * and the floating rest timer ([RestBubble]) if it's switched on.
  */
 class WorkoutService : Service() {
     private val scope = MainScope()
@@ -56,6 +60,7 @@ class WorkoutService : Service() {
     private var askedAbout = 0L
     private var wakeLock: PowerManager.WakeLock? = null
     private val chime by lazy { Chime(this) }
+    private val bubble by lazy { RestBubble(this) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -85,7 +90,13 @@ class WorkoutService : Service() {
             return START_NOT_STICKY
         }
         startForeground(ONGOING_ID, build(session), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        if (watchJob == null) watchJob = scope.launch { watch() }
+        if (watchJob == null) {
+            watchJob = scope.launch { watch() }
+            scope.launch {
+                combine(active.session, container.appVisible, container.settings.settings.map { it.floatingRest }.distinctUntilChanged()) { s, visible, on -> Triple(s, visible, on) }
+                    .collect { (s, visible, on) -> bubble.update(s, visible, on) }
+            }
+        }
         return START_STICKY
     }
 
@@ -346,6 +357,7 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         alarms.cancel(idleAlarm)
+        bubble.hide()
         chime.stop()
         releaseAwake()
         scope.cancel()
