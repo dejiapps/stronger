@@ -2,8 +2,6 @@
 
 A workout tracker for Android in the spirit of Strong, built with Jetpack Compose and Material 3 Expressive so it feels at home on a Pixel: wallpaper colours (Material You), expressive springs and shapes, and Google Sans Flex type.
 
-[![Watch the Stronger video (3:40)](docs/video-thumb.jpg)](https://stronger.hassandev.me/#watch)
-
 ## Features
 
 **Workout**
@@ -60,7 +58,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - Cloud sync: mirror everything to your own Stronger server (a Cloudflare Worker over D1) and browse it in a Material 3 web app (including a Health page for steps, sleep, resting heart rate and other apps' workouts). It syncs by itself a few seconds after any change, on opening the app and every few hours, sending only the rows that changed. Workouts, sets, exercises, progressions, machines, templates and measurements sync both ways: changes made in the cloud (by Claude, through the stronger-data skill) come down to the phone, and the newest change of a row wins; see `cloud/`. Connecting a phone with fewer workouts than the cloud asks before replacing the cloud copy.
 
 **About and updates** (Settings → About)
-- About Stronger, with a link to stronger.hassandev.me, and the app's version at the bottom of Settings.
+- About Stronger, with a link to this repo on GitHub, and the app's version at the bottom of Settings.
 - Changelog: each version's notes from this repo's GitHub releases (saved for offline viewing). `scripts/release.sh --publish` writes them to `CHANGELOG.md` and the release.
 - Looks for a new version once a day, when you open it, and offers it with its changelog (never during a workout). "Later" asks again the next day.
 - Check for updates: if a newer GitHub release exists, its APK downloads in the background (progress in the row and a notification, so you can keep using the app), is checked to be Stronger, newer and signed with the same key, then handed to Android, which asks you to confirm the install. APKs are only taken from this repo's releases over https.
@@ -128,6 +126,6 @@ pyftsubset i.ttf --unicodes="U+0020-007E,U+00A0-024F,U+2010-2027,U+2030-205E,U+2
 
 Static files are used because Compose didn't apply the variable font's axes on this device.
 
-## Author
+## Credits
 
-Built by [Hassan Aziz](https://hassandev.me).
+Maintained by [dejiapps](https://github.com/dejiapps). This is a fork of [Stronger](https://github.com/hassanaziz0012/stronger) by [Hassan Aziz](https://hassandev.me), who designed and built the original app; his [video of it](https://stronger.hassandev.me/#watch) shows what it does.

@@ -17,7 +17,8 @@ object ReleaseSource {
     const val APP_ID = "app.stronger"
     const val API_URL = "https://api.github.com/repos/$OWNER/$REPO/releases?per_page=50"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases"
-    const val LANDING_PAGE = "https://stronger.hassandev.me"
+    /** The app's home: this repo. */
+    const val LANDING_PAGE = "https://github.com/$OWNER/$REPO"
 
     /** Every update APK must be downloaded from under this prefix (GitHub then redirects to its own file host). */
     const val DOWNLOAD_PREFIX = "https://github.com/$OWNER/$REPO/releases/download/"

@@ -338,7 +338,7 @@ private fun LazyListScope.dataSettings(cloudSummary: String, onCloud: () -> Unit
 
 private fun LazyListScope.aboutSettings(state: UpdateState, onAbout: () -> Unit, onChangelog: () -> Unit, onCheck: () -> Unit) = group("About") {
     listOf(
-        { Row1(Icons.Outlined.Info, "About Stronger", "What it is, and its website", it, onClick = onAbout) },
+        { Row1(Icons.Outlined.Info, "About Stronger", "What it is, and its GitHub page", it, onClick = onAbout) },
         { Row1(Icons.Outlined.History, "Changelog", "What's new in each version", it, onClick = onChangelog) },
         { UpdateRow(state, it, onCheck) },
     )

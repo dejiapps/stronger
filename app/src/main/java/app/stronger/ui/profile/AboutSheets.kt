@@ -43,7 +43,7 @@ import app.stronger.data.changelog
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 
-/** "About Stronger": what the app is, its version, and a link to the landing page. Slides up like the app's other sheets. */
+/** "About Stronger": what the app is, its version, and a link to its GitHub repo. Slides up like the app's other sheets. */
 @Composable
 internal fun AboutSheet(version: String, onDismiss: () -> Unit) {
     val uri = LocalUriHandler.current
@@ -73,7 +73,7 @@ internal fun AboutSheet(version: String, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(onClick = { runCatching { uri.openUri(ReleaseSource.LANDING_PAGE) } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Visit stronger.hassandev.me")
+                Text("View on GitHub")
             }
         }
     }

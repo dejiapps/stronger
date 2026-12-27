@@ -73,6 +73,13 @@ abstract class AppUi {
         val clickable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
         val named = hasText(label) or hasContentDescription(label)
         val exact = compose.onAllNodes(clickable and named)
+        // A row further down a lazy list isn't there until the list is scrolled to it.
+        val lists = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+        var pages = 0
+        while (exact.fetchSemanticsNodes().isEmpty() && pages++ < 20) {
+            for (i in lists.fetchSemanticsNodes().indices) lists[i].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 600f) }
+            settle(5)
+        }
         val nodes = if (exact.fetchSemanticsNodes().isNotEmpty()) exact
             else compose.onAllNodes(clickable and (hasText(label, substring = true) or hasContentDescription(label, substring = true)))
         if (nodes.fetchSemanticsNodes().isEmpty()) error("nothing to tap named \"$label\". On screen: ${labels()}")
