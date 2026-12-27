@@ -52,6 +52,7 @@ import app.stronger.ui.formatDate
 import app.stronger.ui.formatMeasure
 import app.stronger.ui.measureToDisplay
 import app.stronger.ui.relativeDay
+import app.stronger.ui.theme.card
 import kotlinx.coroutines.launch
 
 /** Weekly cardio to aim for: the WHO's 150 minutes of moderate activity. */
@@ -84,7 +85,7 @@ fun BodyWeightCard(measurements: List<MeasurementEntity>, unit: WeightUnit, onOp
         measurements.filter { it.kind == MeasureKind.WEIGHT }.sortedBy { it.takenAt }.map { it.takenAt to it.value }
     }
     val trend = remember(weights) { smoothedTrend(weights) }
-    Surface(onClick = onOpen, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = onOpen, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -134,7 +135,7 @@ fun ActivityCard(enabled: Boolean, local: List<ExternalSession>, onConnect: () -
     val c = LocalContext.current.container
     if (!c.health.available) return
     val activity by produceState<HealthActivity?>(null, enabled) { value = if (enabled) runCatching { c.health.activity() }.getOrNull() else null }
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Text("Cardio", style = MaterialTheme.typography.titleMediumEmphasized)
             if (!enabled) {

@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -118,13 +119,36 @@ internal fun ColorScheme.properlyDark(): ColorScheme {
     )
 }
 
+/** How much lighter than a card the things that sit on one are in the dark, in tones. */
+private const val ON_CARD_STEP = 4.0
+
+/**
+ * In the dark the phone's page colour and its low containers are a few tones apart, so cards barely
+ * showed. The page takes the middle container colour and cards the brightest surface ([card]), twelve
+ * tones up. The two highest containers, used for what sits on a card, move up to stay above it.
+ */
+internal fun ColorScheme.withCardsThatStandOut(): ColorScheme = copy(
+    background = surfaceContainer,
+    surface = surfaceContainer,
+    surfaceContainerHigh = surfaceBright.atTone(surfaceBright.tone() + ON_CARD_STEP),
+    surfaceContainerHighest = surfaceBright.atTone(surfaceBright.tone() + 2 * ON_CARD_STEP),
+)
+
+private val ColorScheme.dark get() = background.luminance() < 0.5f
+
+/** What a card is filled with. */
+val ColorScheme.card get() = if (dark) surfaceBright else surfaceContainerLow
+
+/** The same for rows of a list and cards that were a step stronger in the light. */
+val ColorScheme.listCard get() = if (dark) surfaceBright else surfaceContainer
+
 /** Where the phone's dark colours come from. Tests swap it, since Robolectric only has an old, dark palette. */
 @VisibleForTesting internal var phoneDarkScheme: (Context) -> ColorScheme = ::dynamicDarkColorScheme
 
 @Composable
 fun StrongerTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val scheme = if (isSystemInDarkTheme()) phoneDarkScheme(context).properlyDark() else dynamicLightColorScheme(context)
+    val scheme = if (isSystemInDarkTheme()) phoneDarkScheme(context).properlyDark().withCardsThatStandOut() else dynamicLightColorScheme(context)
     MaterialExpressiveTheme(
         colorScheme = scheme,
         motionScheme = MotionScheme.expressive(),

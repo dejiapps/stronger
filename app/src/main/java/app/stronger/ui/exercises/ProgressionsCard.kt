@@ -53,6 +53,7 @@ import app.stronger.data.TrackingType
 import app.stronger.data.active
 import app.stronger.ui.components.TextInputSheet
 import app.stronger.ui.components.VSpace
+import app.stronger.ui.theme.card
 import app.stronger.ui.workout.stepGoalText
 
 /** One line on a step's goals, e.g. "Start at 1 s · move on at 10 s"; empty when it has none. */
@@ -84,7 +85,7 @@ fun ProgressionsCard(
     var labelling by rememberSaveable { mutableStateOf(false) }
     val goals = e.tracking != TrackingType.DISTANCE_DURATION
 
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(vertical = 16.dp).fillMaxWidth()) {
             Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
