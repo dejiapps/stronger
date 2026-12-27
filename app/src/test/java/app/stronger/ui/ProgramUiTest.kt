@@ -80,5 +80,14 @@ class ProgramUiTest : AppUi() {
         tap("Done")
         assertEquals(1, shown("Next up · Day 2"))
         assertEquals("day 1 is ticked off", 1, shown("Done"))
+
+        // The program's name opens every week, to do a different day: day 1 again, though day 2 is next.
+        tap("Unnamed program")
+        assertEquals(1, shown("Week 1 · This week"))
+        assertEquals(1, shown("Day 2 · Next up"))
+        tap("Start week 1, day 1")
+        val again = c.active.session.value!!
+        assertEquals("Upper", again.name)
+        assertEquals(program.id, again.programId)
     }
 }

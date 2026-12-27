@@ -64,6 +64,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -134,6 +137,7 @@ internal fun CurrentProgramCard(
     templates: List<TemplateEntity>,
     exercises: Map<Long, ExerciseEntity>,
     workouts: List<WorkoutEntity>,
+    onOpen: () -> Unit,
     onEdit: () -> Unit,
     onPreview: (TemplateEntity, ProgramSpot) -> Unit,
     onStart: (TemplateEntity, ProgramSpot) -> Unit,
@@ -149,14 +153,21 @@ internal fun CurrentProgramCard(
     ) {
         Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(program.title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (next != null) {
-                        Text(
-                            "Week ${next.week + 1} of ${weeks.size}", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                // The name opens every week, to do a different day from the one that's next.
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "See all weeks", onClick = onOpen).padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(program.title, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (next != null) {
+                            Text(
+                                "Week ${next.week + 1} of ${weeks.size} · All weeks", style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit program") }
             }
@@ -244,6 +255,103 @@ internal fun CurrentProgramCard(
                             color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---- Every week of a program, to start any day ----
+
+@Composable
+fun ProgramWeeksScreen(id: Long, nav: Nav) {
+    val c = LocalContext.current.container
+    val loaded by remember(id) { c.repo.program(id) }.collectAsStateWithLifecycle(Unit)
+    val templates by c.repo.templates.collectAsStateWithLifecycle(emptyList())
+    val exercises by c.repo.exerciseIndex.collectAsStateWithLifecycle(emptyMap())
+    val start = rememberStartWorkout(nav)
+    val sheets = rememberTemplateSheets(nav, exercises, start)
+    val program = loaded as? ProgramEntity
+    LaunchedEffect(loaded) { if (loaded == null) nav.back() }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(program?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = { IconButton(onClick = { nav.program(id) }) { Icon(Icons.Filled.Edit, "Edit program") } },
+            )
+        },
+    ) { padding ->
+        if (program == null) return@Scaffold
+        val byId = remember(templates) { templates.associateBy { it.id } }
+        val weeks = remember(program.weeksJson) { program.weeks() }
+        val days = remember(weeks, byId) { weeks.dayRefs { it in byId } }
+        val next = remember(weeks, program.nextDayKey, byId) { weeks.upNext(program.nextDayKey) { it in byId } }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp)) {
+            if (days.isEmpty()) {
+                item {
+                    EmptyState(Icons.Outlined.EventRepeat, "No workouts yet", "Add a day to a week of this program to see it here.") {
+                        OutlinedButton(onClick = { nav.program(id) }) { Text("Add workouts") }
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        "Start any day. The program carries on from the one you finish.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            weeks.forEachIndexed { w, _ ->
+                val inWeek = days.filter { it.week == w }
+                if (inWeek.isEmpty()) return@forEachIndexed
+                item(key = "week$w") {
+                    val current = next?.week == w
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                        Column(Modifier.padding(vertical = 12.dp)) {
+                            Text(
+                                "Week ${w + 1}" + if (current) " · This week" else "",
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                            )
+                            inWeek.forEach { day ->
+                                val t = byId.getValue(day.templateId)
+                                val spot = ProgramSpot(program.id, day.key)
+                                val isNext = day.key == next?.key
+                                Row(
+                                    Modifier.fillMaxWidth().clickable(onClickLabel = "Preview") { sheets.preview(t, spot) }.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            "Day ${day.day + 1}" + if (isNext) " · Next up" else "",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(t.name, style = MaterialTheme.typography.bodyLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(
+                                            templateSummary(t, exercises), style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    HSpace(8.dp)
+                                    val go = {
+                                        if (t.isPool) sheets.preview(t, spot)
+                                        else start(c.repo.sessionFromTemplate(t).copy(programId = spot.programId, programDayKey = spot.dayKey))
+                                    }
+                                    val label = "Start week ${w + 1}, day ${day.day + 1}"
+                                    if (isNext) FilledIconButton(onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
+                                    else FilledTonalIconButton(onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
+                                }
+                            }
+                        }
                     }
                 }
             }

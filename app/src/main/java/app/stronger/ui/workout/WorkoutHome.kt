@@ -269,6 +269,7 @@ fun WorkoutHomeScreen(nav: Nav) {
                 item {
                     CurrentProgramCard(
                         current, templates, exercises, workouts,
+                        onOpen = { nav.programWeeks(current.id) },
                         onEdit = { nav.program(current.id) },
                         onPreview = { t, spot -> sheets.preview(t, spot) },
                         onStart = { t, spot ->
