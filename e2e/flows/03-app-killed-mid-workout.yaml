@@ -31,13 +31,18 @@ appId: ${APP_ID}
       SET: 1
       WEIGHT: 60
       REPS: 8
-- runFlow:
-    file: ../shared/log-set.yaml
-    env:
-      EXERCISE: 'Bench Press \(Barbell\)'
-      SET: 2
-      WEIGHT: 60
-      REPS: 8
+# The second set goes in through the bar at the bottom, which is on the first set that isn't ticked.
+- assertVisible: 'Bench Press \(Barbell\) · set 2 of 3'
+- tapOn: "Next set weight"
+- inputText: 60
+- tapOn: "Next set reps"
+- inputText: 8
+- hideKeyboard
+- tapOn: "Complete"
+- extendedWaitUntil:
+    visible: 'Mark Bench Press \(Barbell\) set 2 not done'
+    timeout: 15000
+- assertVisible: 'Bench Press \(Barbell\) · set 3 of 3'
 # The third set is typed but not ticked.
 - tapOn: 'Bench Press \(Barbell\) set 3 weight'
 - inputText: 47.5
