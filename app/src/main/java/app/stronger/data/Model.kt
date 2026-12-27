@@ -41,6 +41,15 @@ enum class SetType(val short: String, val label: String) {
     FAILURE("F", "Failure"),
 }
 
+/** What distances are shown and typed in; they're stored in km. */
+enum class DistanceUnit(val label: String, val perKm: Double) {
+    KM("km", 1.0),
+    MI("mi", 0.621371192237);
+
+    fun fromKm(km: Double): Double = km * perKm
+    fun toKm(value: Double): Double = value / perKm
+}
+
 enum class WeightUnit(val label: String, val perKg: Double) {
     KG("kg", 1.0),
     LB("lbs", 2.2046226218),

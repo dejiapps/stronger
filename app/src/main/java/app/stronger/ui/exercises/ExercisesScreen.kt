@@ -112,6 +112,7 @@ import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.Stat
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
+import app.stronger.ui.formatDistance
 import app.stronger.ui.formatSeconds
 import app.stronger.ui.formatSet
 import app.stronger.ui.formatWeightWithUnit
@@ -312,7 +313,7 @@ private fun Metric.format(v: Double, unit: WeightUnit): String = when (this) {
     Metric.TOTAL_REPS -> "${v.toInt()} reps"
     Metric.REPS, Metric.STRAIGHT -> "${v.toInt()} reps"
     Metric.TIME -> formatSeconds(v.toInt())
-    Metric.DISTANCE -> "${v.clean()} km"
+    Metric.DISTANCE -> formatDistance(v)
 }
 
 @Composable
@@ -723,7 +724,7 @@ private fun RecordsTab(e: ExerciseEntity, sessions: List<ExerciseSession>, unit:
             }
             TrackingType.DURATION -> all.maxByOrNull { it.second.seconds ?: 0 }?.let { (s, set) -> add(Rec("Longest", formatSeconds(set.seconds ?: 0), s.startedAt)) }
             TrackingType.DISTANCE_DURATION -> {
-                all.maxByOrNull { it.second.distanceKm ?: 0.0 }?.let { (s, set) -> add(Rec("Longest distance", "${(set.distanceKm ?: 0.0).clean()} km", s.startedAt)) }
+                all.maxByOrNull { it.second.distanceKm ?: 0.0 }?.let { (s, set) -> add(Rec("Longest distance", formatDistance(set.distanceKm ?: 0.0), s.startedAt)) }
                 all.maxByOrNull { it.second.seconds ?: 0 }?.let { (s, set) -> add(Rec("Longest time", formatSeconds(set.seconds ?: 0), s.startedAt)) }
             }
         }

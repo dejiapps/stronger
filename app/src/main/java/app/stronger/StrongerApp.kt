@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import app.stronger.health.HealthSync
 import app.stronger.service.GoalReminder
 import app.stronger.service.WorkoutService
+import app.stronger.ui.distanceUnit
 import app.stronger.update.Updater
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,6 +50,7 @@ class AppContainer(private val app: Application) {
     init {
         scope.launch { repo.seedIfNeeded(); repo.migrateRecords() }
         scope.launch { GoalReminder.schedule(app) }
+        scope.launch { settings.settings.map { it.distanceUnit }.distinctUntilChanged().collect { distanceUnit = it } }
         cloud.start(scope)
         scope.launch { cloud.results.collect { toaster.show(it.toast()) } }
         scope.launch {

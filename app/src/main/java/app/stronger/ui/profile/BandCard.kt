@@ -34,6 +34,7 @@ import app.stronger.data.HealthDayEntity
 import app.stronger.data.SleepStage
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
+import app.stronger.ui.distanceUnit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 
@@ -103,7 +104,7 @@ fun DayFigures(today: HealthDayEntity?, week: List<HealthDayEntity>, against: St
 
         val activity = listOfNotNull(
             today?.steps?.let { Triple("%,d".format(Locale.US, it), "Steps", avg { d -> d.steps }?.let { a -> "%,d".format(Locale.US, a.toLong()) }) },
-            today?.distanceM?.let { Triple("%.1f km".format(Locale.US, it / 1000), "Distance", avg { d -> d.distanceM }?.let { a -> "%.1f".format(Locale.US, a / 1000) }) },
+            today?.distanceM?.let { Triple("%.1f %s".format(Locale.US, distanceUnit.fromKm(it / 1000), distanceUnit.label), "Distance", avg { d -> d.distanceM }?.let { a -> "%.1f".format(Locale.US, distanceUnit.fromKm(a / 1000)) }) },
             today?.activeKcal?.let { Triple("${it.toInt()}", "Active kcal", avg { d -> d.activeKcal }?.let { a -> "${a.toInt()}" }) },
         )
         if (activity.isNotEmpty()) { VSpace(16.dp); FigureRow(activity) }

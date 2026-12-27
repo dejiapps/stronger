@@ -148,6 +148,7 @@ import app.stronger.ui.Nav
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatClock
 import app.stronger.ui.formatDate
+import app.stronger.ui.formatDistance
 import app.stronger.ui.formatSeconds
 import app.stronger.ui.formatWeightWithUnit
 import app.stronger.ui.clean
@@ -769,7 +770,7 @@ private fun SuspectsDialog(
                         SuspectField.WEIGHT -> x.exercise.loadUnit(settings.unit).let { u -> formatWeightWithUnit(x.set.load ?: 0.0, u) to formatWeightWithUnit(x.best, u) }
                         SuspectField.REPS -> "${x.set.reps} reps" to "${x.best.toInt()} reps"
                         SuspectField.TIME -> formatSeconds(x.set.seconds ?: 0) to formatSeconds(x.best.toInt())
-                        SuspectField.DISTANCE -> "${(x.set.distanceKm ?: 0.0).clean()} km" to "${x.best.clean()} km"
+                        SuspectField.DISTANCE -> formatDistance(x.set.distanceKm ?: 0.0) to formatDistance(x.best)
                     }
                     Text(
                         "$name: $value" + if (x.best > 0) " (best $best)" else "",
