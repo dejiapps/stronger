@@ -29,11 +29,13 @@ import androidx.core.content.ContextCompat
 
 /**
  * Whether the blur shader can run here. Samsung's One UI 7 and earlier (Android 15 and below) draw
- * it as a grey overlay, and the screenshot tests' renderer has no runtime shaders. The gradient
- * still draws when this is false.
+ * it as a grey overlay. An emulator draws it on the CPU, which is slow enough to drop typed letters
+ * (the phone tests run on one), and the screenshot tests' renderer has no runtime shaders at all.
+ * The gradient still draws when this is false.
  */
 private val blurSupported: Boolean =
     !(Build.MANUFACTURER.equals("samsung", ignoreCase = true) && Build.VERSION.SDK_INT <= Build.VERSION_CODES.VANILLA_ICE_CREAM) &&
+        Build.HARDWARE != "ranchu" && Build.HARDWARE != "goldfish" &&
         Build.FINGERPRINT != "robolectric"
 
 /** Whether to run the blur shader now: it costs GPU time, so not in battery saver. */
