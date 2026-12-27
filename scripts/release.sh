@@ -62,7 +62,7 @@ while [ $# -gt 0 ]; do
     --no-e2e) e2e=0 ;;
     --need-device) need_device=1 ;;
     --dry-run) dry=1 ;;
-    -h|--help) sed -n '2,/^set -/{/^set -/!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set -/{/^set -/!p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -129,7 +129,9 @@ if [ $publish = 1 ]; then
     gh run watch "$run" --exit-status --interval 30 >/dev/null || die "the end-to-end tests failed on ${sha:0:7}: gh run view $run --log-failed"
   fi
   new_name=$version
-  sed -i "s/^\( *\)versionName = \"$old_name\" *$/\1versionName = \"$new_name\"/; s/^\( *\)versionCode = $old_code *$/\1versionCode = $((old_code + 1))/" "$gradle_file"
+  # Not sed -i: macOS's sed takes it differently.
+  bumped=$(sed "s/^\( *\)versionName = \"$old_name\" *$/\1versionName = \"$new_name\"/; s/^\( *\)versionCode = $old_code *$/\1versionCode = $((old_code + 1))/" "$gradle_file")
+  printf '%s\n' "$bumped" >"$gradle_file"
   # Until the bump is committed, any failure puts the old version back.
   trap 'git checkout -q -- "$gradle_file" CHANGELOG.md' EXIT
   say "version $old_name ($old_code) -> $new_name ($((old_code + 1)))"
@@ -177,17 +179,14 @@ schema_guard() {
 schema_guard
 # With --ci the build runs on GitHub; only the schema check runs here.
 if [ $ci = 0 ]; then
-export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}
+[ -d /usr/lib/jvm/java-21-openjdk ] && export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}
 tasks=(assembleRelease)
 [ $tests = 1 ] && tasks=(testDebugUnitTest "${tasks[@]}")
 say "gradle ${tasks[*]}"
 log=$(mktemp)
-# One Gradle build at a time on this machine, whichever app it's for.
-lock=$HOME/.cache/phantom-android-gradle.lock
-mkdir -p "$(dirname "$lock")"
 # Low-memory settings come from gradle.properties; --no-daemon is a harmless belt and braces.
 # R8 needs more heap than the default: 2g for this run.
-if ! flock "$lock" ./gradlew "${tasks[@]}" --no-daemon -Dorg.gradle.jvmargs=-Xmx2g -q >"$log" 2>&1; then
+if ! scripts/gradle.sh "${tasks[@]}" -Dorg.gradle.jvmargs=-Xmx2g -q >"$log" 2>&1; then
   grep -v '^w: ' "$log" | tail -40
   rm -f "$log"
   die "build failed"
