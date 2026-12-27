@@ -11,7 +11,22 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.stronger.ui.components.FloatingNavBar
+import app.stronger.ui.components.LocalBottomBarInset
+import app.stronger.ui.components.LocalNavBarFabs
+import app.stronger.ui.components.NavBarFabs
+import app.stronger.ui.components.NavBarItem
+import app.stronger.ui.components.bottomBlur
+import app.stronger.ui.components.rememberBlurEnabled
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,8 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import app.stronger.ui.components.ToastHost
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,55 +164,63 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
     // Never over a workout or its results: updating closes the app.
     if (onTab && session == null) UpdateDialog(LocalContext.current.container.updater)
 
+    val fabs = remember { NavBarFabs() }
+    val selectedTab = tabs.indexOfFirst { t -> dest?.hasRoute(t.route::class) == true }
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The toolbar's height, kept while it slides away so the tab leaving with it doesn't jump.
+    var barInset by remember { mutableStateOf(0.dp) }
+
     Scaffold(
         snackbarHost = { ToastHost(LocalContext.current.container.toaster) },
         bottomBar = {
-            AnimatedVisibility(onTab, enter = expandVertically(), exit = shrinkVertically()) {
-                Column {
+            AnimatedVisibility(onTab, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedVisibility(session != null && dest?.hasRoute(WorkoutTab::class) != true, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                         session?.let { WorkoutMiniBar(it, nav::liveWorkout) }
                     }
-                    ShortNavigationBar {
-                        tabs.forEach { t ->
-                            val selected = dest?.hasRoute(t.route::class) == true
-                            ShortNavigationBarItem(
-                                selected = selected,
-                                onClick = { nav.tab(t.route) },
-                                icon = { Icon(if (selected) t.selected else t.unselected, null) },
-                                label = { Text(t.label) },
-                            )
-                        }
-                    }
+                    FloatingNavBar(
+                        items = tabs.map { t -> NavBarItem(t.label, if (dest?.hasRoute(t.route::class) == true) t.selected else t.unselected) { nav.tab(t.route) } },
+                        selectedIndex = selectedTab,
+                        fab = tabs.getOrNull(selectedTab)?.let { fabs.byTab[it.label] },
+                    )
                 }
             }
         },
     ) { padding ->
-        NavHost(
-            controller,
-            startDestination = WorkoutTab,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-            enterTransition = { fadeIn() + scaleIn(initialScale = 0.96f) },
-            exitTransition = { fadeOut() },
-            popEnterTransition = { fadeIn() },
-            popExitTransition = { fadeOut() },
-        ) {
-            composable<ProfileTab> { ProfileScreen(nav) }
-            composable<HistoryTab> { HistoryScreen(nav) }
-            composable<WorkoutTab> { WorkoutHomeScreen(nav) }
-            composable<ExercisesTab> { ExercisesScreen(nav) }
-            composable<LiveWorkout>(
-                enterTransition = { slideInVertically { it / 3 } + fadeIn() },
-                popExitTransition = { slideOutVertically { it / 3 } + fadeOut() },
-            ) { SessionEditorRoute(EditorMode.Live, nav) }
-            composable<TemplateEditor> { SessionEditorRoute(EditorMode.Template(it.toRoute<TemplateEditor>().id), nav) }
-            composable<EditWorkout> { SessionEditorRoute(EditorMode.History(it.toRoute<EditWorkout>().id), nav) }
-            composable<ExerciseDetail> { ExerciseDetailScreen(it.toRoute<ExerciseDetail>().id, nav) }
-            composable<WorkoutDetail> { WorkoutDetailScreen(it.toRoute<WorkoutDetail>().id, nav) }
-            composable<Finished> { it.toRoute<Finished>().let { f -> FinishedScreen(f.id, nav, f.trimmedMs) } }
-            composable<SettingsRoute> { SettingsScreen(nav) }
-            composable<BodyRoute> { BodyScreen(nav) }
-            composable<CloudSyncRoute> { CloudSyncScreen(nav) }
-            composable<HealthRoute> { HealthScreen(nav) }
+        if (onTab) barInset = padding.calculateBottomPadding()
+        // What scrolls under the floating toolbar blurs and fades into the background.
+        val blurHeight by animateDpAsState(if (onTab) barInset + 24.dp else 0.dp, label = "blur")
+        // The tabs run to the bottom edge, under the toolbar; every other screen stops at the system's navigation bar.
+        @Composable fun Tab(content: @Composable () -> Unit) = CompositionLocalProvider(LocalBottomBarInset provides barInset, content = content)
+        @Composable fun Page(content: @Composable () -> Unit) = Box(Modifier.padding(bottom = navBarInset)) { content() }
+        CompositionLocalProvider(LocalNavBarFabs provides fabs) {
+            NavHost(
+                controller,
+                startDestination = WorkoutTab,
+                modifier = Modifier.bottomBlur(blurHeight, rememberBlurEnabled()),
+                enterTransition = { fadeIn() + scaleIn(initialScale = 0.96f) },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
+            ) {
+                composable<ProfileTab> { Tab { ProfileScreen(nav) } }
+                composable<HistoryTab> { Tab { HistoryScreen(nav) } }
+                composable<WorkoutTab> { Tab { WorkoutHomeScreen(nav) } }
+                composable<ExercisesTab> { Tab { ExercisesScreen(nav) } }
+                composable<LiveWorkout>(
+                    enterTransition = { slideInVertically { it / 3 } + fadeIn() },
+                    popExitTransition = { slideOutVertically { it / 3 } + fadeOut() },
+                ) { Page { SessionEditorRoute(EditorMode.Live, nav) } }
+                composable<TemplateEditor> { Page { SessionEditorRoute(EditorMode.Template(it.toRoute<TemplateEditor>().id), nav) } }
+                composable<EditWorkout> { Page { SessionEditorRoute(EditorMode.History(it.toRoute<EditWorkout>().id), nav) } }
+                composable<ExerciseDetail> { Page { ExerciseDetailScreen(it.toRoute<ExerciseDetail>().id, nav) } }
+                composable<WorkoutDetail> { Page { WorkoutDetailScreen(it.toRoute<WorkoutDetail>().id, nav) } }
+                composable<Finished> { Page { it.toRoute<Finished>().let { f -> FinishedScreen(f.id, nav, f.trimmedMs) } } }
+                composable<SettingsRoute> { Page { SettingsScreen(nav) } }
+                composable<BodyRoute> { Page { BodyScreen(nav) } }
+                composable<CloudSyncRoute> { Page { CloudSyncScreen(nav) } }
+                composable<HealthRoute> { Page { HealthScreen(nav) } }
+            }
         }
     }
 }

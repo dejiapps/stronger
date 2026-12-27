@@ -69,6 +69,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import app.stronger.ui.components.LocalBottomBarInset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -220,7 +221,7 @@ fun WorkoutHomeScreen(nav: Nav) {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp),
+            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp + LocalBottomBarInset.current),
         ) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {

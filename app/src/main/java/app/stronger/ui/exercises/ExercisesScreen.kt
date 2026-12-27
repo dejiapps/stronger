@@ -38,7 +38,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -54,6 +53,8 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import app.stronger.ui.components.LocalBottomBarInset
+import app.stronger.ui.components.NavBarAction
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -134,7 +135,6 @@ fun ExercisesScreen(nav: Nav) {
     val scope = rememberCoroutineScope()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
-    val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex < 2 } }
 
     val usageById = remember(usage) { usage.associateBy { it.exerciseId } }
     val shown = remember(exercises, query, part, sort, usageById) {
@@ -146,6 +146,7 @@ fun ExercisesScreen(nav: Nav) {
         }
     }
 
+    NavBarAction("Exercises", Icons.Filled.Add, "New exercise") { creating = true }
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
@@ -167,20 +168,12 @@ fun ExercisesScreen(nav: Nav) {
                 scrollBehavior = scroll,
             )
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { creating = true },
-                expanded = fabExpanded,
-                icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("New exercise") },
-            )
-        },
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 96.dp),
+            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp + LocalBottomBarInset.current),
         ) {
             item { SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             item { BodyPartChips(part, { part = it }, Modifier.padding(vertical = 8.dp)) }
