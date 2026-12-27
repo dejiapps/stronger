@@ -1,0 +1,10 @@
+# Turns a live workout to one exercise's page, through the overview. Start on any exercise's page
+# (not on the overview, which has no "Overview" button).
+# env: EXERCISE  the exercise's full name as a Maestro regex, e.g. 'Bench Press \(Barbell\)'
+appId: ${APP_ID}
+---
+- tapOn: "Overview"
+- tapOn: '${EXERCISE}, \d+ of \d+ sets? done'
+- extendedWaitUntil:
+    visible: '${EXERCISE} options'
+    timeout: 20000
