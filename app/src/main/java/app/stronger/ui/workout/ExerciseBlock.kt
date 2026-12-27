@@ -182,6 +182,7 @@ import app.stronger.data.relabelledTo
 import app.stronger.ui.toKg
 import kotlin.math.roundToInt
 import androidx.compose.runtime.collectAsState
+import app.stronger.ui.theme.card
 
 private fun joinNotes(a: String, b: String) = listOf(a, b).filter { it.isNotBlank() }.joinToString("\n")
 
@@ -330,7 +331,7 @@ fun ExerciseBlock(
 
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.card,
         modifier = modifier.fillMaxWidth(),
     ) {
         val stripe = MaterialTheme.colorScheme.tertiary
@@ -824,7 +825,7 @@ private fun SetRow(
         },
     ) {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.card)
                 .background(rowColor).padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

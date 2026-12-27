@@ -104,6 +104,7 @@ import app.stronger.data.firstDayOfWeek
 import app.stronger.data.ProgressionEntity
 import app.stronger.data.withStep
 import app.stronger.data.weekStart
+import app.stronger.ui.theme.card
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -237,7 +238,7 @@ private fun MonthCalendar(
     val gridStart = first.weekStart()
     val weeks = ((month.atEndOfMonth().toEpochDay() - gridStart.toEpochDay()) / 7 + 1).toInt()
     val inMonth = byDay.keys.count { YearMonth.from(it) == month }
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -308,7 +309,7 @@ private fun MonthCalendar(
 fun WorkoutCard(card: WorkoutCardData, settings: AppSettings, steps: Map<Long, ProgressionEntity> = emptyMap(), onClick: () -> Unit) {
     val w = card.workout
     val unit = settings.unit
-    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(w.name, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
@@ -469,7 +470,7 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
                 val tracking = e?.tracking ?: TrackingType.WEIGHT_REPS
                 Surface(
                     onClick = { e?.let { nav.exercise(it.id) } },
-                    shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.card,
                 ) {
                     Column(Modifier.padding(16.dp).fillMaxWidth()) {
                         Text(

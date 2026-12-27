@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.stronger.data.SessionExercise
+import app.stronger.ui.theme.listCard
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -173,7 +174,7 @@ private val RowShape = RoundedCornerShape(16.dp)
 private fun NameRow(name: String, superset: Boolean, height: Dp, modifier: Modifier = Modifier, held: Boolean = false) {
     Surface(
         shape = RowShape,
-        color = if (held) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        color = if (held) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.listCard,
         shadowElevation = if (held) 8.dp else 0.dp,
         modifier = modifier.fillMaxWidth().height(height),
     ) {

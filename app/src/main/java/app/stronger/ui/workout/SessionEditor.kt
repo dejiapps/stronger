@@ -165,6 +165,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.input.TextFieldValue
+import app.stronger.ui.theme.card
 
 /** [naming] value for a section that doesn't exist yet. */
 private const val NEW_SECTION = -1L
@@ -1015,7 +1016,7 @@ private fun RestToolbar(session: Session, now: Long) {
 @Composable
 private fun PoolSettings(session: Session, store: SessionStore) {
     val count = session.exercises.distinctBy { it.exerciseId }.size
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.padding(top = 8.dp)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.card, modifier = Modifier.padding(top = 8.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Shuffle, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.tertiary)
