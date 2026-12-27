@@ -78,7 +78,7 @@ appId: ${APP_ID}
 - assertVisible: "0 of 3 sets"
 
 # --- Log one set in each section, finish, save the numbers back ---
-# Lateral Raise first: the rest timer raised by a tick covers the bottom of the screen.
+# Lateral Raise first, while nothing is ticked yet.
 - scrollUntilVisible:
     element: 'Lateral Raise \(Dumbbell\) set 1 weight'
     direction: DOWN
