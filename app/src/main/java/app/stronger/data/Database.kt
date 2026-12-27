@@ -182,6 +182,22 @@ data class TemplateEntity(
     val poolDraw: Int? = null,
 )
 
+/** Weeks of days, each one of the templates; see Programs.kt. */
+@Serializable
+@Entity(tableName = "programs")
+data class ProgramEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val notes: String = "",
+    /** JSON-encoded list of [ProgramWeek]. */
+    val weeksJson: String = "[]",
+    val createdAt: Long = System.currentTimeMillis(),
+    /** The program you're doing now; at most one. */
+    val isCurrent: Boolean = false,
+    /** The [ProgramDay.key] of the day that's up next; null (or a day that's gone) means the first. */
+    val nextDayKey: Long? = null,
+)
+
 @Serializable
 @Entity(tableName = "measurements", indices = [Index("kind", "takenAt"), Index("hcId", unique = true)])
 data class MeasurementEntity(
@@ -572,6 +588,34 @@ interface TemplateDao {
 }
 
 @Dao
+interface ProgramDao {
+    @Query("SELECT * FROM programs ORDER BY isCurrent DESC, createdAt DESC, id DESC")
+    fun observeAll(): Flow<List<ProgramEntity>>
+
+    @Query("SELECT * FROM programs")
+    suspend fun all(): List<ProgramEntity>
+
+    @Query("SELECT * FROM programs WHERE id = :id")
+    fun observe(id: Long): Flow<ProgramEntity?>
+
+    @Query("SELECT * FROM programs WHERE id = :id")
+    suspend fun get(id: Long): ProgramEntity?
+
+    @Insert suspend fun insert(p: ProgramEntity): Long
+    @Update suspend fun update(p: ProgramEntity)
+
+    @Query("DELETE FROM programs WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT COUNT(*) FROM programs WHERE isCurrent")
+    suspend fun currentCount(): Int
+
+    /** Makes [id] the only current program (none, for an id no program has). Rows that already say so aren't written. */
+    @Query("UPDATE programs SET isCurrent = (id = :id) WHERE isCurrent != (id = :id)")
+    suspend fun setCurrent(id: Long)
+}
+
+@Dao
 interface MeasurementDao {
     @Query("SELECT * FROM measurements ORDER BY takenAt DESC")
     fun observeAll(): Flow<List<MeasurementEntity>>
@@ -601,6 +645,7 @@ interface MaintenanceDao {
     @Query("DELETE FROM sets") suspend fun clearSets()
     @Query("DELETE FROM workouts") suspend fun clearWorkouts()
     @Query("DELETE FROM templates") suspend fun clearTemplates()
+    @Query("DELETE FROM programs") suspend fun clearPrograms()
     @Query("DELETE FROM exercises") suspend fun clearExercises()
     @Query("DELETE FROM measurements") suspend fun clearMeasurements()
     @Query("DELETE FROM progressions") suspend fun clearProgressions()
@@ -611,6 +656,7 @@ interface MaintenanceDao {
     @Insert suspend fun insertWorkouts(w: List<WorkoutEntity>)
     @Insert suspend fun insertSets(s: List<SetEntity>)
     @Insert suspend fun insertTemplates(t: List<TemplateEntity>)
+    @Insert suspend fun insertPrograms(p: List<ProgramEntity>)
     @Insert suspend fun insertMeasurements(m: List<MeasurementEntity>)
     @Insert suspend fun insertProgressions(p: List<ProgressionEntity>)
     @Insert suspend fun insertMachines(m: List<MachineEntity>)
@@ -638,6 +684,7 @@ interface SyncDao {
     @Upsert suspend fun upsertWorkouts(w: List<WorkoutEntity>)
     @Upsert suspend fun upsertSets(s: List<SetEntity>)
     @Upsert suspend fun upsertTemplates(t: List<TemplateEntity>)
+    @Upsert suspend fun upsertPrograms(p: List<ProgramEntity>)
     @Upsert suspend fun upsertMeasurements(m: List<MeasurementEntity>)
 
     @Query("DELETE FROM exercises WHERE id IN (:ids)") suspend fun deleteExercises(ids: List<Long>)
@@ -646,6 +693,7 @@ interface SyncDao {
     @Query("DELETE FROM workouts WHERE id IN (:ids)") suspend fun deleteWorkouts(ids: List<Long>)
     @Query("DELETE FROM sets WHERE id IN (:ids)") suspend fun deleteSets(ids: List<Long>)
     @Query("DELETE FROM templates WHERE id IN (:ids)") suspend fun deleteTemplates(ids: List<Long>)
+    @Query("DELETE FROM programs WHERE id IN (:ids)") suspend fun deletePrograms(ids: List<Long>)
     @Query("DELETE FROM measurements WHERE id IN (:ids)") suspend fun deleteMeasurements(ids: List<Long>)
 
     @Query("SELECT id FROM workouts WHERE id IN (:ids)") suspend fun workoutIds(ids: List<Long>): List<Long>
@@ -659,7 +707,7 @@ interface SyncDao {
  * Room's and raw SQL alike, cascades included.
  */
 object StampTriggers : RoomDatabase.Callback() {
-    val tables = listOf("exercises", "progressions", "machines", "workouts", "sets", "templates", "measurements")
+    val tables = listOf("exercises", "progressions", "machines", "workouts", "sets", "templates", "programs", "measurements")
 
     /**
      * Forgets stamps of rows deleted before [before]; their deletes reached the cloud long ago. A
@@ -696,17 +744,18 @@ object StampTriggers : RoomDatabase.Callback() {
     entities = [
         ExerciseEntity::class, WorkoutEntity::class, SetEntity::class, TemplateEntity::class, MeasurementEntity::class,
         HealthDayEntity::class, HealthSessionEntity::class, ProgressionEntity::class, SyncStampEntity::class,
-        MachineEntity::class,
+        MachineEntity::class, ProgramEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun exercises(): ExerciseDao
     abstract fun workouts(): WorkoutDao
     abstract fun templates(): TemplateDao
+    abstract fun programs(): ProgramDao
     abstract fun measurements(): MeasurementDao
     abstract fun maintenance(): MaintenanceDao
     abstract fun health(): HealthDao

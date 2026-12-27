@@ -23,6 +23,7 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
     private val exerciseDao = db.exercises()
     private val workoutDao = db.workouts()
     private val templateDao = db.templates()
+    private val programDao = db.programs()
     private val measurementDao = db.measurements()
     private val progressionDao = db.progressions()
     private val machineDao = db.machines()
@@ -153,7 +154,7 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
     /** Saves [session]'s exercises as template [id] (new when null). [pool] sets whether it's a pool and its draw; null keeps what it was. */
     suspend fun saveTemplate(id: Long?, session: Session, pool: Pair<Boolean, Int?>? = null): Long {
         val json = AppJson.encodeToString(session.asTemplateExercises())
-        val name = session.name.ifBlank { "New template" }
+        val name = session.name.ifBlank { suggestedName(session) ?: "New template" }
         val existing = id?.let { templateDao.get(it) }
         return if (existing != null) {
             val (isPool, draw) = pool ?: (existing.isPool to existing.poolDraw)
@@ -163,6 +164,11 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
             templateDao.insert(TemplateEntity(name = name, notes = session.notes, exercisesJson = json, isPool = pool?.first ?: false, poolDraw = pool?.second))
         }
     }
+
+    /** A name for a template left unnamed, from the body parts of its sets, like "Chest & Arms". Null with no exercises. */
+    private suspend fun suggestedName(session: Session): String? = trainedName(
+        session.exercises.flatMap { ex -> exerciseDao.get(ex.exerciseId)?.bodyPart?.let { part -> List(ex.sets.size.coerceAtLeast(1)) { part } }.orEmpty() },
+    )
 
     /**
      * Updates pool [id] with the sets done in [session]: exercises done get today's sets, new ones join the pool.
@@ -197,9 +203,10 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
         return skippedBodyPart(sets, startedAt, partOf, java.time.ZoneId.systemDefault(), now)?.part
     }
 
-    suspend fun duplicateTemplate(id: Long) {
-        val t = templateDao.get(id) ?: return
-        templateDao.insert(t.copy(id = 0, name = "${t.name} (copy)", createdAt = System.currentTimeMillis(), lastUsedAt = null))
+    /** Returns the copy's id, or null when [id] is gone. */
+    suspend fun duplicateTemplate(id: Long): Long? {
+        val t = templateDao.get(id) ?: return null
+        return templateDao.insert(t.copy(id = 0, name = "${t.name} (copy)", createdAt = System.currentTimeMillis(), lastUsedAt = null))
     }
 
     /** Saves [session], rebuilt from a finished workout, as template [id], keeping the template's sections. */
@@ -209,8 +216,60 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
         return saveTemplate(id, withSections)
     }
 
-    suspend fun deleteTemplate(id: Long) = templateDao.delete(id)
+    /** Deletes a template, and the program days that were it. */
+    suspend fun deleteTemplate(id: Long) = db.withTransaction {
+        for (p in programDao.all()) {
+            val weeks = p.weeks()
+            val kept = weeks.map { w -> w.copy(days = w.days.filter { it.templateId != id }) }
+            if (kept != weeks) programDao.update(p.withWeeks(kept))
+        }
+        templateDao.delete(id)
+    }
+
+    /** How many programs have template [id] as a day. */
+    suspend fun programsUsing(id: Long): Int = programDao.all().count { p -> p.weeks().any { w -> w.days.any { it.templateId == id } } }
     suspend fun markTemplateUsed(id: Long) = templateDao.markUsed(id, System.currentTimeMillis())
+
+    // ---- Programs ----
+    /** Every program, the current one first. */
+    val programs: Flow<List<ProgramEntity>> = programDao.observeAll()
+    fun program(id: Long) = programDao.observe(id)
+
+    /** A new program with one empty week. The first program made becomes the current one. Returns its id. */
+    suspend fun createProgram(name: String = ""): Long = db.withTransaction {
+        programDao.insert(ProgramEntity(name = name, isCurrent = programDao.currentCount() == 0).withWeeks(listOf(ProgramWeek())))
+    }
+
+    /** Saves what [change] makes of program [id], read fresh so two quick edits don't undo each other. */
+    suspend fun updateProgram(id: Long, change: (ProgramEntity) -> ProgramEntity) = db.withTransaction {
+        programDao.get(id)?.let { old -> change(old).takeIf { it != old }?.let { programDao.update(it.copy(id = id)) } }
+        Unit
+    }
+
+    suspend fun editProgramWeeks(id: Long, change: (List<ProgramWeek>) -> List<ProgramWeek>) = updateProgram(id) { it.withWeeks(change(it.weeks())) }
+
+    /** Makes [id] the program you're doing (null: none). It carries on from where it was left. */
+    suspend fun setCurrentProgram(id: Long?) = programDao.setCurrent(id ?: 0)
+
+    /** Makes day [key] of program [id] the one that's up next. */
+    suspend fun setNextProgramDay(id: Long, key: Long) = updateProgram(id) { it.copy(nextDayKey = key) }
+
+    suspend fun duplicateProgram(id: Long) {
+        val p = programDao.get(id) ?: return
+        programDao.insert(p.copy(id = 0, name = "${p.name.ifBlank { "Program" }} (copy)", createdAt = System.currentTimeMillis(), isCurrent = false, nextDayKey = null))
+    }
+
+    suspend fun deleteProgram(id: Long) = programDao.delete(id)
+
+    /** A new empty template for a program day, named "Workout A", "Workout B"... Returns its id. */
+    suspend fun createDayTemplate(): Long =
+        templateDao.insert(TemplateEntity(name = nextWorkoutName(templateDao.all().map { it.name }), exercisesJson = "[]"))
+
+    /** A workout finished as day [dayKey] of program [id]: the day after it is up next. */
+    private suspend fun advanceProgram(id: Long, dayKey: Long) {
+        val templates = templateDao.all().map { it.id }.toSet()
+        updateProgram(id) { p -> p.weeks().keyAfter(dayKey) { it in templates }?.let { p.copy(nextDayKey = it) } ?: p }
+    }
 
     // ---- Workouts ----
     val workouts: Flow<List<WorkoutEntity>> = workoutDao.observeAll()
@@ -334,6 +393,7 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
         if (isNew) {
             health.workoutSaved(id)
             session.templateId?.let { markTemplateUsed(it) }
+            if (session.programId != null && session.programDayKey != null) advanceProgram(session.programId, session.programDayKey)
         }
         return id
     }

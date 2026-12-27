@@ -136,6 +136,9 @@ data class Session(
     val sections: List<SessionSection> = emptyList(),
     /** Times a live workout was paused, oldest first; the last has no [WorkoutPause.to] while paused. */
     val pauses: List<WorkoutPause> = emptyList(),
+    /** A live workout started as a day of a program: finishing it makes the day after it up next. */
+    val programId: Long? = null,
+    val programDayKey: Long? = null,
 )
 
 /** A stretch of a workout that doesn't count towards its duration. */
