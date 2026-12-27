@@ -39,6 +39,8 @@ appId: ${APP_ID}
     element: "Typo day"
     direction: DOWN
     timeout: 30000
+    # Clear of the floating toolbar, which the list scrolls under: a tap there would land on a tab.
+    centerElement: true
 - tapOn: "Typo day"
 - extendedWaitUntil:
     visible: "225 kg × 5"
