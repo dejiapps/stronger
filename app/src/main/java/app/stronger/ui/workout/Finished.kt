@@ -76,6 +76,7 @@ import app.stronger.ui.formatDurationShort
 import app.stronger.ui.formatDate
 import app.stronger.ui.fromKg
 import app.stronger.ui.ordinal
+import app.stronger.ui.theme.listCard
 import kotlinx.coroutines.launch
 
 /** A shape that is [progress] of the way through [morph]; polygons are unit-normalized. */
@@ -134,7 +135,7 @@ fun FinishedScreen(workoutId: Long, nav: Nav, trimmedMs: Long = 0) {
             )
         }
         VSpace(24.dp)
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.listCard, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp)) {
                 Text(w.name, style = MaterialTheme.typography.titleLargeEmphasized)
                 VSpace(12.dp)

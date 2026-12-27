@@ -85,6 +85,8 @@ import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
 import app.stronger.ui.formatDistance
 import app.stronger.ui.formatDistanceNumber
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -259,7 +261,7 @@ private fun MetricHero(days: List<HealthDayEntity>, metric: HealthMetric, range:
     val series = remember(days, metric, range, end) { healthSeries(days, metric, end - range.days + 1, end, weekly = range != HealthRange.MONTH) }
     val cs = MaterialTheme.colorScheme
 
-    Surface(shape = RoundedCornerShape(28.dp), color = cs.surfaceContainerLow, modifier = Modifier.padding(bottom = 4.dp)) {
+    Surface(shape = RoundedCornerShape(28.dp), color = cs.card, modifier = Modifier.padding(bottom = 4.dp)) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // One decorative shape for every metric: M3 shapes carry no fixed meaning.
@@ -344,7 +346,7 @@ private fun DayItem(row: DayRow, metric: HealthMetric, today: Long, onOpen: () -
             Text(metric.of(d)?.let(metric::format) ?: "—", style = MaterialTheme.typography.titleMedium)
         },
         shapes = ListItemDefaults.segmentedShapes(row.index, row.count),
-        colors = ListItemDefaults.segmentedColors(containerColor = cs.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(containerColor = cs.listCard),
     ) {
         Text(
             when (d.id) {

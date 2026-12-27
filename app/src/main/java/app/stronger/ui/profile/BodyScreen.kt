@@ -81,6 +81,8 @@ import app.stronger.ui.measureFromDisplay
 import app.stronger.ui.measureToDisplay
 import app.stronger.ui.measureUnit
 import app.stronger.ui.relativeDay
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import app.stronger.ui.toLocalDate
 import java.time.LocalDate
 import java.time.LocalTime
@@ -153,7 +155,7 @@ fun BodyScreen(nav: Nav) {
                         supportingContent = { Text(if (m.hcId != null) "${m.takenAt.formatDate("MMM d, yyyy")} · from Health Connect" else m.takenAt.formatDate("EEE, MMM d, yyyy")) },
                         trailingContent = { Text(formatMeasure(kind, m.value, unit), style = MaterialTheme.typography.titleMediumEmphasized) },
                         shapes = ListItemDefaults.segmentedShapes(i, entries.size),
-                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.listCard),
                     ) { Text(m.takenAt.relativeDay()) }
                 }
             }
@@ -178,7 +180,7 @@ internal val MeasurementSaver = Saver<MeasurementEntity?, String>(save = { m -> 
 private fun MeasureSummary(kind: MeasureKind, entries: List<MeasurementEntity>, unit: WeightUnit) {
     val asc = remember(entries) { entries.sortedBy { it.takenAt }.map { it.takenAt to it.value } }
     val trend = remember(asc, kind) { if (kind == MeasureKind.WEIGHT) smoothedTrend(asc) else asc }
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Text(
                 if (kind == MeasureKind.WEIGHT) "Trend" else "Latest",

@@ -125,6 +125,8 @@ import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatClock
 import app.stronger.ui.rememberNow
 import app.stronger.ui.relativeDay
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import app.stronger.ui.toLocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -375,7 +377,7 @@ private fun WeekCard(workouts: List<WorkoutEntity>, goal: Int) {
     val count = workouts.count { it.startedAt.toLocalDate() >= start }
     val streak = remember(workouts, today) { weekStreak(workouts) }
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.listCard),
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -453,7 +455,7 @@ private fun TemplateCard(
     var menu by remember { mutableStateOf(false) }
     Card(
         onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.card),
         shape = RoundedCornerShape(20.dp),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {

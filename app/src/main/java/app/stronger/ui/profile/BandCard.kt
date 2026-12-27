@@ -36,6 +36,7 @@ import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
 import app.stronger.ui.distanceUnit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.stronger.ui.theme.card
 import java.time.LocalDate
 
 internal fun hm(minutes: Int) = "${minutes / 60}h ${minutes % 60}m"
@@ -54,7 +55,7 @@ fun BandCard(enabled: Boolean, onOpen: () -> Unit) {
     val week = days.filter { it.id < todayId }
     if (today == null && week.isEmpty()) return
 
-    Surface(onClick = onOpen, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = onOpen, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Today and last night", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
