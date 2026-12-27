@@ -166,7 +166,6 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
 
     val fabs = remember { NavBarFabs() }
     val selectedTab = tabs.indexOfFirst { t -> dest?.hasRoute(t.route::class) == true }
-    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // The toolbar's height, kept while it slides away so the tab leaving with it doesn't jump.
     var barInset by remember { mutableStateOf(0.dp) }
 
@@ -191,9 +190,9 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
         // What scrolls under the floating toolbar blurs and fades into the background.
         val blurHeight by animateDpAsState(if (onTab) barInset + 24.dp else 0.dp, label = "blur")
         // The tabs run to the bottom edge, under the toolbar; every other screen stops at the system's navigation bar.
-        @Composable fun Tab(content: @Composable () -> Unit) = CompositionLocalProvider(LocalBottomBarInset provides barInset, content = content)
-        @Composable fun Page(content: @Composable () -> Unit) = Box(Modifier.padding(bottom = navBarInset)) { content() }
-        CompositionLocalProvider(LocalNavBarFabs provides fabs) {
+        // (The screens below read these rather than capture them: a graph that captured a changing inset
+        // would be rebuilt whenever the keyboard opens, and the field being typed in would lose focus.)
+        CompositionLocalProvider(LocalNavBarFabs provides fabs, LocalBottomBarInset provides barInset) {
             NavHost(
                 controller,
                 startDestination = WorkoutTab,
@@ -203,10 +202,10 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
-                composable<ProfileTab> { Tab { ProfileScreen(nav) } }
-                composable<HistoryTab> { Tab { HistoryScreen(nav) } }
-                composable<WorkoutTab> { Tab { WorkoutHomeScreen(nav) } }
-                composable<ExercisesTab> { Tab { ExercisesScreen(nav) } }
+                composable<ProfileTab> { ProfileScreen(nav) }
+                composable<HistoryTab> { HistoryScreen(nav) }
+                composable<WorkoutTab> { WorkoutHomeScreen(nav) }
+                composable<ExercisesTab> { ExercisesScreen(nav) }
                 composable<LiveWorkout>(
                     enterTransition = { slideInVertically { it / 3 } + fadeIn() },
                     popExitTransition = { slideOutVertically { it / 3 } + fadeOut() },
@@ -222,6 +221,15 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                 composable<HealthRoute> { Page { HealthScreen(nav) } }
             }
         }
+    }
+}
+
+/** A screen that isn't a tab: it stops at the system's navigation bar, and has no toolbar to clear. */
+@Composable
+private fun Page(content: @Composable () -> Unit) {
+    val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    CompositionLocalProvider(LocalBottomBarInset provides 0.dp) {
+        Box(Modifier.padding(bottom = navBar)) { content() }
     }
 }
 
