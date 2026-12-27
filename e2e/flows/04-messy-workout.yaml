@@ -103,7 +103,7 @@ appId: ${APP_ID}
       SET: 1
       WEIGHT: 60
       REPS: 8
-- assertNotVisible: "Resting"
+- assertNotVisible: "Resting, .*"
 # The last one does.
 - scrollUntilVisible:
     element: 'Overhead Press \(Barbell\) set 1 weight'
@@ -115,7 +115,7 @@ appId: ${APP_ID}
       WEIGHT: 40
       REPS: 8
 - extendedWaitUntil:
-    visible: "Resting"
+    visible: "Resting, .*"
     timeout: 15000
 # Squat last: only set 1.
 - scrollUntilVisible:

@@ -52,4 +52,4 @@ echo "logged time: ${t:-none}"
 secs=$(to_secs "$t")
 [ "$secs" -ge 4 ] && [ "$secs" -le 300 ] || fail "logged $t, expected between 0:04 and 5:00"
 # the rest timer started
-screen_has 'desc="Resting"' 20 || fail "rest timer is not running after Done"
+screen_has 'desc="Resting, ' 20 || fail "rest timer is not running after Done"

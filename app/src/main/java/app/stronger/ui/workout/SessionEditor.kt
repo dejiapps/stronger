@@ -1000,7 +1000,7 @@ private fun RestPill(session: Session, onClick: () -> Unit) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = "Resting" },
+        modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = "Resting, ${formatClock(left)} left" },
     ) {
         Row(
             Modifier.drawBehind { drawRect(fill, size = Size(size.width * fraction, size.height)) }
