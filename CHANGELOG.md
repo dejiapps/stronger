@@ -2,6 +2,15 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.15 (2026-12-27)
+
+- The tabs now sit in a floating toolbar, with a soft blur behind it
+- The tabs are in a new order: Workout, History, Exercises, Profile
+- First release as `com.dejiapps.stronger`. It installs as a new app next to an older Stronger: to bring your data over, save a backup in the old app (Settings) and restore it here
+- Updates and the changelog now come from this repository's releases
+- The About link opens this repository
+- Cloud sync can be set up in your own Cloudflare account
+
 ## 1.0.14 (2026-12-26)
 
 - Totals and weights no longer lose their zeros: 1,200 kg could show as "12"
