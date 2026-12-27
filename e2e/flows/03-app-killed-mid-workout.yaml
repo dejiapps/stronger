@@ -46,9 +46,8 @@ appId: ${APP_ID}
 - hideKeyboard
 # Let the rest run down a while: it must be well under 5:00 before the kill.
 - extendedWaitUntil:
-    visible: "4:[0-3][0-9]"
+    visible: "Resting, 4:[0-3][0-9] left"
     timeout: 90000
-- assertVisible: "Resting"
 - killApp
 - launchApp
 - extendedWaitUntil:
@@ -64,8 +63,8 @@ appId: ${APP_ID}
 - assertVisible: "47.5"
 - assertVisible: "11"
 # The rest timer kept its time: it did not start again from 5:00.
-- assertVisible: "Resting"
-- assertNotVisible: "5:00|4:[4-5][0-9]"
+# Read from the pill's own description: a bare time would also match the status bar clock.
+- assertVisible: "Resting, 4:[0-3][0-9] left"
 - runFlow: ../shared/finish-workout.yaml
 - assertVisible: "Workout complete"
 - assertVisible: "Sets"
