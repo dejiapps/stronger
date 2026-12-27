@@ -71,7 +71,7 @@ say() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 gradle_file=app/build.gradle.kts
-pkg=app.stronger
+pkg=com.dejiapps.stronger
 apk=app/build/outputs/apk/release/app-release.apk
 old_name=$(sed -n 's/^ *versionName = "\([^"]*\)" *$/\1/p' "$gradle_file")
 old_code=$(sed -n 's/^ *versionCode = \([0-9][0-9]*\) *$/\1/p' "$gradle_file")

@@ -67,6 +67,8 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     /** The update the daily check found, until it's answered. */
     val prompt: StateFlow<UpdatePrompt?> = _prompt.asStateFlow()
     private var checkingDaily = false
+    /** Only the released build looks for updates by itself: a debug or e2e build has another id, so no release installs over it. Tests turn it on. */
+    internal var offersUpdates = app.packageName == ReleaseSource.APP_ID
     private val prefs = app.getSharedPreferences("updates", Context.MODE_PRIVATE)
     private val today get() = LocalDate.now().toString()
 
@@ -95,7 +97,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
      */
     fun checkDaily() {
         val s = _state.value
-        if (app.packageName != ReleaseSource.APP_ID || checkingDaily || _prompt.value != null) return
+        if (!offersUpdates || checkingDaily || _prompt.value != null) return
         if (s is UpdateState.Checking || s is UpdateState.Downloading) return
         checkingDaily = true
         scope.launch {

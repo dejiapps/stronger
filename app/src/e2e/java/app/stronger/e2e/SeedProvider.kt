@@ -14,8 +14,8 @@ import kotlinx.coroutines.runBlocking
  * In the e2e build only: lets a test start from saved data without 20 seconds of tapping through Settings > Restore
  * a backup (tests 7 and 8 do that). It ends in the same [BackupManager.restore]. From e2e/lib.sh, load_seed:
  *
- *     adb shell content write --uri content://app.stronger.e2e.seed/seed < seed.json
- *     adb shell content call --uri content://app.stronger.e2e.seed --method restore
+ *     adb shell content write --uri content://com.dejiapps.stronger.e2e.seed/seed < seed.json
+ *     adb shell content call --uri content://com.dejiapps.stronger.e2e.seed --method restore
  */
 class SeedProvider : ContentProvider() {
     private val file get() = File(context!!.cacheDir, "seed.json")

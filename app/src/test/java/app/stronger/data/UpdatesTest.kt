@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdatesTest {
-    private fun apk(v: String, url: String = "https://github.com/hassanaziz0012/stronger/releases/download/v$v/stronger-$v.apk") =
+    private fun apk(v: String, url: String = "https://github.com/dejiapps/stronger/releases/download/v$v/stronger-$v.apk") =
         GitHubAsset("stronger-$v.apk", url, 5_000_000)
 
     private fun release(v: String, vararg assets: GitHubAsset = arrayOf(apk(v)), draft: Boolean = false, pre: Boolean = false, body: String? = null) =
@@ -40,12 +40,12 @@ class UpdatesTest {
     @Test fun onlyTakesApksFromThisReposReleasesOverHttps() {
         val ok = apk("1.1.0")
         val elsewhere = listOf(
-            apk("1.1.0", "http://github.com/hassanaziz0012/stronger/releases/download/v1.1.0/stronger-1.1.0.apk"),
+            apk("1.1.0", "http://github.com/dejiapps/stronger/releases/download/v1.1.0/stronger-1.1.0.apk"),
             apk("1.1.0", "https://github.com/someone-else/stronger/releases/download/v1.1.0/stronger-1.1.0.apk"),
-            apk("1.1.0", "https://evil.example/hassanaziz0012/stronger/releases/download/v1.1.0/stronger-1.1.0.apk"),
-            apk("1.1.0", "https://github.com/hassanaziz0012/stronger/releases/download/../../../x/stronger.apk"),
-            apk("1.1.0", "https://github.com/hassanaziz0012/stronger/releases/download//evil.example/stronger.apk"),
-            GitHubAsset("notes.txt", "https://github.com/hassanaziz0012/stronger/releases/download/v1.1.0/notes.txt"),
+            apk("1.1.0", "https://evil.example/dejiapps/stronger/releases/download/v1.1.0/stronger-1.1.0.apk"),
+            apk("1.1.0", "https://github.com/dejiapps/stronger/releases/download/../../../x/stronger.apk"),
+            apk("1.1.0", "https://github.com/dejiapps/stronger/releases/download//evil.example/stronger.apk"),
+            GitHubAsset("notes.txt", "https://github.com/dejiapps/stronger/releases/download/v1.1.0/notes.txt"),
         )
         for (a in elsewhere) assertNull(a.url, updateApk(release("1.1.0", a)))
         assertEquals(ok, updateApk(release("1.1.0", *elsewhere.toTypedArray(), ok)))
@@ -78,7 +78,7 @@ class UpdatesTest {
 
     @Test fun parsesTheGitHubApiShape() {
         val json = """[{"tag_name":"v1.0.4","name":"Stronger 1.0.4","draft":false,"prerelease":false,"published_at":"2026-12-12T09:52:42Z",
-            "body":"- x","assets":[{"name":"stronger-1.0.4.apk","size":5522463,"browser_download_url":"https://github.com/hassanaziz0012/stronger/releases/download/v1.0.4/stronger-1.0.4.apk","extra":1}],"author":{}}]"""
+            "body":"- x","assets":[{"name":"stronger-1.0.4.apk","size":5522463,"browser_download_url":"https://github.com/dejiapps/stronger/releases/download/v1.0.4/stronger-1.0.4.apk","extra":1}],"author":{}}]"""
         val r = AppJson.decodeFromString<List<GitHubRelease>>(json).single()
         assertEquals("v1.0.4", r.tag)
         assertEquals(5522463L, updateApk(r)?.size)

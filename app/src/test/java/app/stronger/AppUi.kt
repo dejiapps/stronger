@@ -107,6 +107,7 @@ abstract class AppUi {
 
     /** As if the last check had found a newer version, so opening the app offers it. */
     protected fun saveNewerRelease(c: AppContainer) {
+        c.updater.offersUpdates = true // the tests run the debug build, which has its own id
         val apk = "${ReleaseSource.DOWNLOAD_PREFIX}v99.0.0/stronger-99.0.0.apk"
         File(ApplicationProvider.getApplicationContext<StrongerApp>().filesDir, "releases.json").writeText(
             """[{"tag_name":"v99.0.0","published_at":"2026-12-24T09:00:00Z","body":"- Only names show while you reorder exercises\n- The app looks for updates once a day",

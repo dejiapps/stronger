@@ -3,13 +3,16 @@
 # downloads it and installs it over itself; the version changes and the data stays. Real APKs,
 # nothing signed again: a release signed with the wrong key must fail here.
 #
-# Uses the real app id (app.stronger); run.sh refuses anything that is not an emulator.
-APP_ID=app.stronger
+# Uses the real app id (com.dejiapps.stronger); run.sh refuses anything that is not an emulator.
+APP_ID=com.dejiapps.stronger
 SH="$E2E_DIR/shared"
 installed_version() { adb_ shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/^ *versionName=//p' | head -1; }
 updated() { [ "$(installed_version)" = "$NEW_VERSION" ]; }
 
 NEW_VERSION=$(release_tag latest); NEW_VERSION=${NEW_VERSION#v}
+# The repo's first release has no earlier one to update from.
+OLD_TAG=$(release_tag previous)
+[ -n "$OLD_TAG" ] || { echo "v$NEW_VERSION is the first release in $E2E_REPO: nothing to update from"; return 0; }
 download_release previous "$E2E_TEST_OUT/apks"
 fresh_app "$(ls "$E2E_TEST_OUT"/apks/*.apk)"
 OLD_VERSION=$(installed_version)

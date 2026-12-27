@@ -6,7 +6,7 @@
     <application android:networkSecurityConfig="@xml/network_security_config">
         <provider
             android:name=".e2e.SeedProvider"
-            android:authorities="app.stronger.e2e.seed"
+            android:authorities="${applicationId}.seed"
             android:exported="true" />
     </application>
 </manifest>

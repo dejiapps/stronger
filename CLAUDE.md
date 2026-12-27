@@ -2,15 +2,17 @@
 
 Android workout tracker (Kotlin, Compose, Material 3 Expressive). Features and layout: README.md.
 
+The application ID is `com.dejiapps.stronger` (debug builds: `.debug`, named "Stronger Debug"; e2e builds: `.e2e`). The Kotlin package and namespace stay `app.stronger`. Releases and the in-app updater use `dejiapps/stronger`.
+
 ## Build and test
 
-Low-RAM machine (flags live in gradle.properties). Never run an emulator: it can't handle one. Test on the user's Pixel 9 over wireless adb.
+Gradle's flags live in gradle.properties. Don't run an emulator locally (the end-to-end tests run on GitHub's). Test on the user's phone over adb.
 
 ```bash
 scripts/check.sh            # schema guard, unit tests, debug build
 scripts/screenshot.sh --help # a PNG of any screen on made-up data, no phone needed (works in cloud sessions)
 scripts/release.sh --help   # tests, release build, install and launch on the phone; --publish bumps the version, commits, tags, pushes and creates the GitHub release (needs a clean tree, so commit first)
-scripts/release.sh --publish --ci # the same release built and tagged on GitHub, by pushing master only: use this in cloud sessions (they can't push tags) and on the laptop
+scripts/release.sh --publish --ci # the same release built and tagged on GitHub, by pushing master only: use this in cloud sessions (they can't push tags) and on machines without the signing key
 scripts/ship.sh "Title" # ships a finished branch (check, push, PR against `master`, wait about 5 min for GitHub's checks, squash-merge)
 ```
 

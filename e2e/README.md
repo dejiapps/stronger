@@ -28,7 +28,7 @@ The phone tests live in `e2e/flows/`, one Maestro flow per test (`NN-name.yaml`)
 
   Needs `adb`, `maestro` (2.14.0 on CI), `java` (17+), `python3` and `curl` on `PATH`. `E2E_APK`, `E2E_SERIAL` and `E2E_OUT` (default `e2e/out`) are overridable.
 
-Each test gets a fresh install of `app.stronger.e2e`, the notification permission granted, its
+Each test gets a fresh install of `com.dejiapps.stronger.e2e`, the notification permission granted, its
 logcat cleared, then runs. It fails on a Maestro failure **or** a crash/ANR naming the app in
 logcat. Nothing is retried. On failure `$E2E_OUT/NN/` holds `run.log`, `junit.xml`, `screen.png`,
 `logcat.txt`, `hierarchy.txt` (one line per node with text, description or id, plus bounds and
@@ -121,7 +121,7 @@ not the row.
 For `.sh` tests (all shell helpers run against `adb -s "$E2E_SERIAL"` only):
 
 - `adb_ ...` — adb with the emulator serial.
-- `fresh_app` / `app_clear` — uninstall+install `app.stronger.e2e` (or wipe its data), grant
+- `fresh_app` / `app_clear` — uninstall+install `com.dejiapps.stronger.e2e` (or wipe its data), grant
   `POST_NOTIFICATIONS`.
 - `load_seed <scenario>` — generate a seed and put it in the app, through a door only the e2e build
   has (`app/src/e2e`). It ends in the same restore code as Settings → *Restore a backup*, whose
@@ -142,7 +142,8 @@ For `.sh` tests (all shell helpers run against `adb -s "$E2E_SERIAL"` only):
 - `check_backup <scenario> [workout...]` — checks the backup the app saved in Downloads against the
   seed, set for set, plus the named workouts.
 - `download_release latest|previous <dir>`, `resign_apks <dir> <apk...>` — published APKs, for tests
-  8 and 23. Those two use the real id `app.stronger`.
+  8 and 23. Those two use the real id `com.dejiapps.stronger`, and pass without doing anything
+  while the repo has no release to update from.
 - `rx '<text>'` — escape text for a Maestro selector; `hierarchy_text`, `screenshot <file>`,
   `logcat_save <file>`, `logcat_clear`, `logcat_crash <file>`, `app_stop`, `app_start`.
 
