@@ -47,6 +47,14 @@ import kotlinx.coroutines.launch
  * a Live Update on Android 16+) with the rest countdown or set stopwatch, an alert when rest is over,
  * and the floating rest timer ([RestBubble]) if it's switched on.
  */
+/**
+ * The next of the moments 3, 2 and 1 seconds before a rest ends at [endsAt] that is still to be
+ * buzzed: later than [lastBuzzed], and not already missed by more than a moment (a rest cut to two
+ * seconds doesn't buzz for the 3). Null when none is left.
+ */
+internal fun nextCountdownMark(endsAt: Long, now: Long, lastBuzzed: Long): Long? =
+    (3 downTo 1).map { endsAt - it * 1000L }.firstOrNull { it > lastBuzzed && it > now - 300 }
+
 class WorkoutService : Service() {
     private val scope = MainScope()
     private var watchJob: Job? = null
@@ -59,6 +67,8 @@ class WorkoutService : Service() {
     /** The last-activity time already asked about, so "Still training?" goes out once per lull. */
     private var askedAbout = 0L
     private var wakeLock: PowerManager.WakeLock? = null
+    /** The countdown moment (see [nextCountdownMark]) last buzzed, so one isn't buzzed twice when the session changes mid-rest. */
+    private var lastCountdownBuzz = 0L
     private val chime by lazy { Chime(this) }
     private val bubble by lazy { RestBubble(this) }
 
@@ -119,13 +129,19 @@ class WorkoutService : Service() {
             // Coroutine delays don't advance while the CPU sleeps, so keep it awake until rest ends.
             holdAwake(endsAt - System.currentTimeMillis() + 10_000)
             // The countdown is a chronometer; only the Android 16 progress bar needs re-posting as it fills.
+            val buzz = container.settings.current().timerVibrate
             while (currentCoroutineContext().isActive && System.currentTimeMillis() < endsAt) {
-                if (Build.VERSION.SDK_INT >= 36) {
-                    delay(1000)
-                    nm.notify(ONGOING_ID, build(session))
-                } else {
-                    delay((endsAt - System.currentTimeMillis()).coerceAtLeast(1))
+                val now = System.currentTimeMillis()
+                // A short buzz at 3, 2 and 1 seconds left, leading up to the long one when rest is over.
+                val mark = nextCountdownMark(endsAt, now, lastCountdownBuzz)
+                if (mark != null && mark <= now) {
+                    lastCountdownBuzz = mark
+                    if (buzz) vibrate(longArrayOf(0, 90))
+                    continue
                 }
+                val untilTick = if (Build.VERSION.SDK_INT >= 36) 1000L else Long.MAX_VALUE
+                delay(minOf(endsAt - now, mark?.minus(now) ?: Long.MAX_VALUE, untilTick).coerceAtLeast(1))
+                if (Build.VERSION.SDK_INT >= 36) nm.notify(ONGOING_ID, build(session))
             }
             if (currentCoroutineContext().isActive) {
                 // A rest that ran out while the app was dead isn't worth buzzing about.
