@@ -83,6 +83,10 @@ import app.stronger.ui.components.EmptyState
 import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
+import app.stronger.ui.formatDistance
+import app.stronger.ui.formatDistanceNumber
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -108,7 +112,7 @@ private fun HealthMetric.format(v: Double): String = when (this) {
     HealthMetric.HRV -> "${v.roundToInt()} ms"
     HealthMetric.SPO2 -> "${v.clean(1)}%"
     HealthMetric.ACTIVE_KCAL -> "${v.roundToInt()} kcal"
-    HealthMetric.DISTANCE -> "${(v / 1000).clean(1)} km"
+    HealthMetric.DISTANCE -> formatDistance(v / 1000, 1)
 }
 
 /** Short enough to sit beside others in a day's summary line. */
@@ -125,7 +129,7 @@ private fun HealthMetric.brief(v: Double): String = when (this) {
 private fun HealthMetric.axis(v: Double): String = when (this) {
     HealthMetric.SLEEP -> "${(v / 60).clean(1)}h"
     HealthMetric.STEPS -> if (v >= 1000) "${(v / 1000).clean(1)}k" else v.roundToInt().toString()
-    HealthMetric.DISTANCE -> (v / 1000).clean(1)
+    HealthMetric.DISTANCE -> formatDistanceNumber(v / 1000, 1)
     else -> v.clean(1)
 }
 
@@ -257,7 +261,7 @@ private fun MetricHero(days: List<HealthDayEntity>, metric: HealthMetric, range:
     val series = remember(days, metric, range, end) { healthSeries(days, metric, end - range.days + 1, end, weekly = range != HealthRange.MONTH) }
     val cs = MaterialTheme.colorScheme
 
-    Surface(shape = RoundedCornerShape(28.dp), color = cs.surfaceContainerLow, modifier = Modifier.padding(bottom = 4.dp)) {
+    Surface(shape = RoundedCornerShape(28.dp), color = cs.card, modifier = Modifier.padding(bottom = 4.dp)) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // One decorative shape for every metric: M3 shapes carry no fixed meaning.
@@ -342,7 +346,7 @@ private fun DayItem(row: DayRow, metric: HealthMetric, today: Long, onOpen: () -
             Text(metric.of(d)?.let(metric::format) ?: "—", style = MaterialTheme.typography.titleMedium)
         },
         shapes = ListItemDefaults.segmentedShapes(row.index, row.count),
-        colors = ListItemDefaults.segmentedColors(containerColor = cs.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(containerColor = cs.listCard),
     ) {
         Text(
             when (d.id) {

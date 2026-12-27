@@ -40,6 +40,7 @@ import app.stronger.container
 import app.stronger.data.ChangelogEntry
 import app.stronger.data.ReleaseSource
 import app.stronger.data.changelog
+import app.stronger.ui.theme.listCard
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 
@@ -126,7 +127,7 @@ internal val dateFormat = DateTimeFormatter.ofPattern("MMM d, yyyy")
 
 @Composable
 private fun ChangelogCard(entry: ChangelogEntry, current: Boolean) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MaterialTheme.colorScheme.listCard, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Stronger ${entry.version}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

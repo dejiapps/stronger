@@ -41,6 +41,7 @@ import app.stronger.data.isAssisted
 import app.stronger.ui.clean
 import app.stronger.ui.formatClock
 import app.stronger.ui.formatCompact
+import app.stronger.ui.formatDistance
 import app.stronger.ui.fromKg
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -49,7 +50,7 @@ fun formatMetric(metric: FocusMetric, v: Double, unit: WeightUnit): String = whe
     MetricUnit.WEIGHT -> "${formatCompact(unit.fromKg(v))} ${unit.label}"
     MetricUnit.REPS -> if (v == Math.floor(v)) v.toInt().toString() else ((v * 10).roundToInt() / 10.0).clean()
     MetricUnit.SECONDS -> formatClock(v.roundToInt().toLong())
-    MetricUnit.DISTANCE -> "${((v * 100).roundToInt() / 100.0).clean()} km"
+    MetricUnit.DISTANCE -> formatDistance(v)
 }
 
 /** Focus metrics as small chips: today's value and the change since last session, or last session's while there's nothing yet. */

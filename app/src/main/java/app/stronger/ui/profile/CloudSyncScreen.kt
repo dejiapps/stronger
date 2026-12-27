@@ -64,6 +64,7 @@ import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.SectionHeader
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.rememberNow
+import app.stronger.ui.theme.listCard
 import kotlinx.coroutines.launch
 
 /** "Synced 3 minutes ago", "Syncing…", or what went wrong: the one-line state of cloud sync. */
@@ -283,6 +284,6 @@ private fun CloudRow(icon: ImageVector, title: String, subtitle: String, positio
         leadingContent = { Icon(icon, null) },
         supportingContent = { Text(subtitle) },
         shapes = ListItemDefaults.segmentedShapes(position.first, position.second),
-        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.listCard),
     ) { Text(title) }
 }

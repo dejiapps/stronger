@@ -64,6 +64,8 @@ import app.stronger.data.weekStart
 import app.stronger.data.weekStreak
 import app.stronger.data.MeasureKind
 import app.stronger.data.MeasurementEntity
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -148,7 +150,7 @@ fun ProfileScreen(nav: Nav) {
             }
             item { BandCard(settings.healthConnect, nav::health) }
             item {
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Workouts per week", style = MaterialTheme.typography.titleMediumEmphasized)
                         Text(
@@ -208,4 +210,4 @@ private fun LocalDate.formatShort(): String = format(DateTimeFormatter.ofPattern
 
 /** Segmented rows sit on a tonal container so each one reads as its own surface. */
 @Composable
-internal fun segmentedColors() = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+internal fun segmentedColors() = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.listCard)

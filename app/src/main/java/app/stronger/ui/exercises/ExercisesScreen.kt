@@ -112,12 +112,14 @@ import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.Stat
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDate
+import app.stronger.ui.formatDistance
 import app.stronger.ui.formatSeconds
 import app.stronger.ui.formatSet
 import app.stronger.ui.formatWeightWithUnit
 import app.stronger.ui.formatOneRm
 import app.stronger.ui.fromKg
 import app.stronger.ui.relativeDay
+import app.stronger.ui.theme.card
 import kotlinx.coroutines.launch
 
 private enum class Sort(val label: String) { NAME("Name"), FREQUENCY("Most performed"), RECENT("Recently performed") }
@@ -312,7 +314,7 @@ private fun Metric.format(v: Double, unit: WeightUnit): String = when (this) {
     Metric.TOTAL_REPS -> "${v.toInt()} reps"
     Metric.REPS, Metric.STRAIGHT -> "${v.toInt()} reps"
     Metric.TIME -> formatSeconds(v.toInt())
-    Metric.DISTANCE -> "${v.clean()} km"
+    Metric.DISTANCE -> formatDistance(v)
 }
 
 @Composable
@@ -479,7 +481,7 @@ private fun SummaryTab(
         item { progression() }
         item {
             val recent = sessions.sortedByDescending { it.startedAt }
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, onClick = { focusSheet = true }) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card, onClick = { focusSheet = true }) {
                 Column(Modifier.padding(16.dp).fillMaxWidth()) {
                     Text("Focus metrics", style = MaterialTheme.typography.titleMediumEmphasized)
                     Text(
@@ -502,7 +504,7 @@ private fun SummaryTab(
             return@LazyColumn
         }
         item {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
                 Column(Modifier.padding(16.dp)) {
                     if (metrics.size > 1) {
                         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween), modifier = Modifier.fillMaxWidth()) {
@@ -537,7 +539,7 @@ private fun SummaryTab(
             }
         }
         item {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
                 Row(Modifier.padding(20.dp).fillMaxWidth()) {
                     Stat(sessions.size.toString(), "Workouts", Modifier.weight(1f))
                     Stat(sessions.sumOf { it.sets.size }.toString(), "Sets", Modifier.weight(1f))
@@ -559,7 +561,7 @@ private fun ProgressCard(e: ExerciseEntity, sessions: List<ExerciseSession>, uni
         ex.sets.indices.mapNotNull { targetFor(ex, it, last.sets, e, unit) }.takeIf { it.isNotEmpty() }
     }
     val canTarget = e.tracking == TrackingType.WEIGHT_REPS || e.tracking == TrackingType.REPS
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
         Column(Modifier.padding(20.dp).fillMaxWidth()) {
             Text("Progress", style = MaterialTheme.typography.titleMediumEmphasized)
             VSpace(8.dp)
@@ -658,7 +660,7 @@ private fun HistoryTab(e: ExerciseEntity, sessions: List<ExerciseSession>, setti
         items(sessions, key = { it.workoutId }) { s ->
             Surface(
                 onClick = { nav.workout(s.workoutId) },
-                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.card,
             ) {
                 Column(Modifier.padding(16.dp).fillMaxWidth()) {
                     Text(s.name, style = MaterialTheme.typography.titleMediumEmphasized)
@@ -723,7 +725,7 @@ private fun RecordsTab(e: ExerciseEntity, sessions: List<ExerciseSession>, unit:
             }
             TrackingType.DURATION -> all.maxByOrNull { it.second.seconds ?: 0 }?.let { (s, set) -> add(Rec("Longest", formatSeconds(set.seconds ?: 0), s.startedAt)) }
             TrackingType.DISTANCE_DURATION -> {
-                all.maxByOrNull { it.second.distanceKm ?: 0.0 }?.let { (s, set) -> add(Rec("Longest distance", "${(set.distanceKm ?: 0.0).clean()} km", s.startedAt)) }
+                all.maxByOrNull { it.second.distanceKm ?: 0.0 }?.let { (s, set) -> add(Rec("Longest distance", formatDistance(set.distanceKm ?: 0.0), s.startedAt)) }
                 all.maxByOrNull { it.second.seconds ?: 0 }?.let { (s, set) -> add(Rec("Longest time", formatSeconds(set.seconds ?: 0), s.startedAt)) }
             }
         }
@@ -742,7 +744,7 @@ private fun RecordsTab(e: ExerciseEntity, sessions: List<ExerciseSession>, unit:
         }
         if (e.tracking == TrackingType.WEIGHT_REPS) {
             item {
-                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.card) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Rep records", style = MaterialTheme.typography.titleMediumEmphasized)
                         Text(

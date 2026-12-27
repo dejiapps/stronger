@@ -2,6 +2,11 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.17 (2026-12-27)
+
+- Cards stand out from the background in dark mode
+- Cardio can be logged in miles: pick km or mi under Settings > Distance unit
+
 ## 1.0.16 (2026-12-27)
 
 - The tab toolbar is centered on Workout, History and Profile

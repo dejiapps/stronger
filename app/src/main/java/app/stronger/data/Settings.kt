@@ -19,6 +19,7 @@ private val Context.dataStore by preferencesDataStore("settings")
 @Serializable
 data class AppSettings(
     val unit: WeightUnit = WeightUnit.KG,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val defaultRestSeconds: Int = 120,
     val timerVibrate: Boolean = true,
     val timerSound: Boolean = true,
@@ -76,6 +77,7 @@ fun AppSettings.withUnit(u: WeightUnit): AppSettings {
 class SettingsStore(private val context: Context) {
     private object K {
         val unit = stringPreferencesKey("unit")
+        val distanceUnit = stringPreferencesKey("distance_unit")
         val rest = intPreferencesKey("rest")
         val vibrate = booleanPreferencesKey("vibrate")
         val sound = booleanPreferencesKey("sound")
@@ -106,6 +108,7 @@ class SettingsStore(private val context: Context) {
         val d = AppSettings()
         return AppSettings(
             unit = this[K.unit]?.let { runCatching { WeightUnit.valueOf(it) }.getOrNull() } ?: d.unit,
+            distanceUnit = this[K.distanceUnit]?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() } ?: d.distanceUnit,
             defaultRestSeconds = this[K.rest] ?: d.defaultRestSeconds,
             timerVibrate = this[K.vibrate] ?: d.timerVibrate,
             timerSound = this[K.sound] ?: d.timerSound,
@@ -132,6 +135,7 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { p ->
             val s = transform(p.toSettings())
             p[K.unit] = s.unit.name
+            p[K.distanceUnit] = s.distanceUnit.name
             p[K.rest] = s.defaultRestSeconds
             p[K.vibrate] = s.timerVibrate
             p[K.sound] = s.timerSound

@@ -55,7 +55,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 
 **Data**
 - Back up everything (including measurements and health history) to a JSON file and restore it on any phone.
-- kg or lbs (stored internally as kg), default rest, weekly goal, bar weight and available plates.
+- kg or lbs (stored internally as kg), km or miles for cardio (stored as km), default rest, weekly goal, bar weight and available plates.
 - Cloud sync: mirror everything to your own Stronger server (a Cloudflare Worker over D1) and browse it in a Material 3 web app (including a Health page for steps, sleep, resting heart rate and other apps' workouts). It syncs by itself a few seconds after any change, on opening the app and every few hours, sending only the rows that changed. Workouts, sets, exercises, progressions, machines, templates, programs and measurements sync both ways: changes made in the cloud (by Claude, through the stronger-data skill) come down to the phone, and the newest change of a row wins; see `cloud/`. Connecting a phone with fewer workouts than the cloud asks before replacing the cloud copy.
 
 **About and updates** (Settings → About)

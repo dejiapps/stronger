@@ -105,6 +105,8 @@ import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatDurationShort
 import app.stronger.ui.plural
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.listCard
 import app.stronger.ui.relativeDay
 import kotlinx.coroutines.launch
 
@@ -147,7 +149,7 @@ internal fun CurrentProgramCard(
     val weeks = remember(program.weeksJson) { program.weeks() }
     val next = remember(weeks, program.nextDayKey, byId) { weeks.upNext(program.nextDayKey) { it in byId } }
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.listCard),
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
@@ -310,7 +312,7 @@ fun ProgramWeeksScreen(id: Long, nav: Nav) {
                 item(key = "week$w") {
                     val current = next?.week == w
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.card),
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     ) {
@@ -437,7 +439,7 @@ fun ProgramsScreen(nav: Nav) {
                 Card(
                     onClick = { nav.program(p.id) },
                     colors = CardDefaults.cardColors(
-                        containerColor = if (p.isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = if (p.isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.card,
                     ),
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -591,7 +593,7 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                     var dayMenu by remember { mutableStateOf(false) }
                     Card(
                         onClick = { if (t != null) sheets.preview(t, ProgramSpot(id, day.key)) },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.card),
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     ) {
