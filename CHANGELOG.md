@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.16 (2026-12-27)
+
+- The tab toolbar is centered on Workout, History and Profile
+
 ## 1.0.15 (2026-12-27)
 
 - The tabs now sit in a floating toolbar, with a soft blur behind it
