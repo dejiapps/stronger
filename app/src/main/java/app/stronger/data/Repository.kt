@@ -222,7 +222,7 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
 
     /**
      * Swaps the [nth] entry of exercise [oldId] in template [id] for [newId] (see [withExerciseSwapped]),
-     * which changes every program day that is this template.
+     * which also changes every program day that is this template.
      */
     suspend fun swapTemplateExercise(id: Long, oldId: Long, nth: Int, newId: Long) = db.withTransaction {
         val t = templateDao.get(id)?.takeIf { !it.isPool } ?: return@withTransaction

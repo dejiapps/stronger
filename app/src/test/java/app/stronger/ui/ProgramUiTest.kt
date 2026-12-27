@@ -116,4 +116,17 @@ class ProgramUiTest : AppUi() {
         assertEquals(listOf(ids.getValue("Incline Bench Press (Barbell)")), c.active.session.value!!.exercises.map { it.exerciseId })
         assertEquals(listOf(ids.getValue("Incline Bench Press (Barbell)")), saved())
     }
+
+    @Test fun replacingAnExerciseInATemplateWorkoutAsksToo() {
+        val c = start()
+        val ids = await { c.db.exercises().all().associate { it.name to it.id } }
+        val upper = await { c.repo.templates.first().first { it.name == "Upper" } }
+        tap("Upper"); tap("Start workout")
+        assertEquals(null, c.active.session.value!!.programId)
+        tap("Bench Press (Barbell) options"); tap("Replace exercise"); tap("Bench Press (Dumbbell)")
+        assertEquals(1, shown("Replace for how long?"))
+        tap("Every time")
+        settle()
+        assertEquals(listOf(ids.getValue("Bench Press (Dumbbell)")), await { c.repo.templateExercises(c.repo.template(upper.id)!!).map { it.exerciseId } })
+    }
 }

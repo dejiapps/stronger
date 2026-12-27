@@ -685,9 +685,9 @@ fun SessionEditorScreen(
         ExercisePickerDialog(multi = false, title = "Replace exercise", onDismiss = { replacing = null }) { ids ->
             replacing = null
             ids.firstOrNull()?.let { id ->
-                // A program's workout can keep the new exercise: asked when the old one has a place in its template.
+                // A workout from a template can keep the new exercise: asked when the old one has a place in the template.
                 val templateId = session.templateId
-                val slot = if (live && session.programId != null && session.pool == null) session.templateSlot(key) else null
+                val slot = if (live && session.pool == null) session.templateSlot(key) else null
                 if (templateId == null || slot == null || slot.first == id) store.update { it.replaceExercise(key, id) }
                 else scope.launch {
                     if (c.repo.templateHasExercise(templateId, slot.first)) replaceFor = key to id
@@ -752,7 +752,7 @@ fun SessionEditorScreen(
     }
 }
 
-/** Asks whether a program workout's replaced exercise is for today or for the workout itself. */
+/** Asks whether the exercise replaced in a workout started from a template is for today or for the template too. */
 @Composable
 private fun ReplaceForDialog(old: String, new: String, workout: String, onDismiss: () -> Unit, onSession: () -> Unit, onEveryTime: () -> Unit) {
     AlertDialog(
