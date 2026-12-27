@@ -170,6 +170,17 @@ export interface Template {
   pool_draw: number | null;
 }
 
+/** A program: weeks of days, each one of the templates. `weeks` is JSON: [{days: [{key, templateId}]}]. */
+export interface Program {
+  id: number;
+  name: string;
+  notes: string;
+  weeks: string;
+  created_at: number;
+  is_current: number;
+  next_day_key: number | null;
+}
+
 export type Meta = Partial<Record<'unit' | 'weekly_goal' | 'seed_color' | 'last_sync_at' | 'app_version' | 'timezone' | 'first_day_of_week', string>>;
 
 export interface Overview {

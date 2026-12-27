@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import android.net.Uri
+import android.content.Intent
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -270,7 +273,30 @@ private fun LazyListScope.timerSettings(settings: AppSettings, update: Update) =
         },
         { Row1(Icons.Outlined.Vibration, "Vibrate", null, it) { Switch(settings.timerVibrate, { v -> update { s -> s.copy(timerVibrate = v) } }) } },
         { Row1(Icons.Outlined.VolumeUp, "Sound", null, it) { Switch(settings.timerSound, { v -> update { s -> s.copy(timerSound = v) } }) } },
+        { FloatingRestRow(settings, update, it) },
     )
+}
+
+/**
+ * The floating rest timer's switch. It is only on with "Display over other apps" allowed, so switching
+ * it on without that opens Android's page for it, and the switch follows what was chosen there.
+ */
+@Composable
+private fun FloatingRestRow(settings: AppSettings, update: Update, position: Pair<Int, Int>) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
+    LifecycleResumeEffect(Unit) {
+        allowed = android.provider.Settings.canDrawOverlays(context)
+        onPauseOrDispose {}
+    }
+    Row1(Icons.Outlined.PictureInPictureAlt, "Floating rest timer", "A small circle with the rest time while Stronger is minimized", position) {
+        Switch(settings.floatingRest && allowed, { on ->
+            update { s -> s.copy(floatingRest = on) }
+            if (on && !allowed) runCatching {
+                context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+            }
+        })
+    }
 }
 
 private fun LazyListScope.plateSettings(settings: AppSettings, update: Update, ui: SettingsUi) = group("Plate calculator") {

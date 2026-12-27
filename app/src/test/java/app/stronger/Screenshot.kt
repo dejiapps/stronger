@@ -2,7 +2,12 @@ package app.stronger
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.stronger.data.ExerciseEntity
 import app.stronger.data.MeasureKind
+import app.stronger.data.ProgramWeek
+import app.stronger.data.addDay
+import app.stronger.data.weeks
+import kotlinx.coroutines.flow.first
 import app.stronger.data.MeasurementEntity
 import app.stronger.data.Session
 import app.stronger.data.SessionExercise
@@ -91,6 +96,26 @@ class Screenshot : AppUi() {
         c.repo.saveTemplate(null, Session(name = "Full Body", exercises = long.mapNotNull { byName[it] }.map { e ->
             SessionExercise(key = key++, exerciseId = e.id, sets = List(3) { SessionSet(key = key++, reps = 8) })
         }))
+        if (System.getenv("SHOT_PROGRAM") == "1") sampleProgram(c, byName)
         for (n in 6 downTo 0) c.repo.saveMeasurement(MeasurementEntity(kind = MeasureKind.WEIGHT, takenAt = now - n * 7 * day, value = 78.0 - (6 - n) * 0.4))
+    }
+
+    /** A current program of four weeks of Upper, Lower and Cardio, two workouts into its second week. */
+    private suspend fun sampleProgram(c: AppContainer, byName: Map<String, ExerciseEntity>) {
+        var key = 1000L
+        suspend fun template(name: String, lifts: List<String>) = c.repo.saveTemplate(null, Session(name = name, exercises = lifts.mapNotNull { byName[it] }.map { e ->
+            SessionExercise(key = key++, exerciseId = e.id, sets = List(3) { SessionSet(key = key++, reps = 8) })
+        }))
+        val days = listOf(
+            template("Workout A · Upper", listOf("Bench Press (Barbell)", "Pull Up", "Incline Bench Press (Dumbbell)", "Bicep Curl (Dumbbell)")),
+            template("Workout B · Lower", listOf("Squat (Barbell)", "Deadlift (Barbell)", "Leg Press", "Leg Extension (Machine)")),
+            template("Workout C · Cardio", listOf("Running", "Cycling")),
+        )
+        val id = c.repo.createProgram("December")
+        c.repo.updateProgram(id) { it.copy(notes = "Upper, lower and cardio, three days a week.") }
+        c.repo.editProgramWeeks(id) { List(4) { ProgramWeek() }.let { weeks -> (0..3).fold(weeks) { w, i -> days.fold(w) { acc, t -> acc.addDay(i, t) } } } }
+        c.repo.setCurrentProgram(id)
+        // Week 2's Workout A was the last one done: B is up next.
+        c.repo.program(id).first()!!.weeks()[1].days[1].let { c.repo.setNextProgramDay(id, it.key) }
     }
 }

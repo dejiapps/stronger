@@ -51,6 +51,7 @@ export const KINDS: Record<string, Record<string, Kind>> = {
     id: 'int', name: 'text', notes: 'text', exercises: 'json', created_at: 'int', last_used_at: 'int', position: 'int',
     is_pool: 'bool', pool_draw: 'int',
   },
+  programs: { id: 'int', name: 'text', notes: 'text', weeks: 'json', created_at: 'int', is_current: 'bool', next_day_key: 'int' },
   measurements: { id: 'int', kind: MEASURE_KINDS, taken_at: 'int', value: 'real', hc_id: 'text' },
 };
 
@@ -63,6 +64,7 @@ const DEFAULTS: Record<string, (now: number) => Record<string, unknown>> = {
   // pr_mask: the phone works records out again when it applies the change.
   sets: () => ({ type: 'NORMAL', pr_mask: 0, exercise_note: '', pause_reps: '[]' }),
   templates: (now) => ({ notes: '', exercises: '[]', created_at: now, position: 0, is_pool: 0 }),
+  programs: (now) => ({ notes: '', weeks: '[]', created_at: now, is_current: 0 }),
   measurements: () => ({}),
 };
 
@@ -74,6 +76,7 @@ const REFS: Record<string, Record<string, string>> = {
   workouts: { template_id: 'templates' },
   sets: { workout_id: 'workouts', exercise_id: 'exercises', progression_id: 'progressions', machine_id: 'machines' },
   templates: {},
+  programs: {},
   measurements: {},
 };
 
@@ -170,6 +173,23 @@ function checkTemplate(list: unknown[], exists: (table: string, id: number) => b
   });
 }
 
+/** The phone shows a program it can't read as empty (ProgramWeek in Programs.kt), so check its shape. */
+function checkProgram(weeks: unknown[], exists: (table: string, id: number) => boolean) {
+  const keys = new Set<number>();
+  weeks.forEach((week, w) => {
+    const where = `programs.weeks[${w}]`;
+    if (!isObject(week) || !Array.isArray(week.days)) return refuse(`${where} must be an object with days, a list`);
+    week.days.forEach((day: unknown, d: number) => {
+      const at = `${where}.days[${d}]`;
+      if (!isObject(day)) return refuse(`${at} must be an object`);
+      if (!Number.isInteger(day.key) || keys.has(day.key as number)) refuse(`${at} needs key, a whole number no other day of the program has`);
+      keys.add(day.key as number);
+      if (!Number.isInteger(day.templateId)) refuse(`${at} needs templateId, the id of a template`);
+      if (!exists('templates', day.templateId as number)) refuse(`${at}: templates ${day.templateId} doesn't exist`);
+    });
+  });
+}
+
 async function rowsById(db: D1Database, tables: Record<string, Set<number>>): Promise<Record<string, Map<number, Row>>> {
   const names = Object.keys(tables).filter((t) => tables[t].size);
   const out: Record<string, Map<number, Row>> = Object.fromEntries(EDITABLE.map((t) => [t, new Map()]));
@@ -254,6 +274,12 @@ async function plan(db: D1Database, body: EditRequest, now: number): Promise<Cha
           if (!isObject(x)) continue;
           if (Number.isInteger(x.exerciseId)) want.exercises.add(x.exerciseId as number);
           if (Number.isInteger(x.machineId)) want.machines.add(x.machineId as number);
+        }
+      }
+      if (t === 'programs') {
+        for (const week of templateList(row.weeks) ?? []) {
+          if (!isObject(week) || !Array.isArray(week.days)) continue;
+          for (const day of week.days) if (isObject(day) && Number.isInteger(day.templateId)) want.templates.add(day.templateId as number);
         }
       }
     }
@@ -369,6 +395,9 @@ async function plan(db: D1Database, body: EditRequest, now: number): Promise<Cha
     }
     if (table === 'templates' && given.has('exercises') && row.exercises != null) {
       checkTemplate(templateList(row.exercises)!, exists);
+    }
+    if (table === 'programs' && given.has('weeks') && row.weeks != null) {
+      checkProgram(templateList(row.weeks)!, exists);
     }
     for (const col of REQUIRED[table] ?? []) if (row[col] == null) refuse(`${table} ${change.before ? change.id : '(new)'} needs ${col}`);
     if (table === 'workouts' && (row.ended_at as number) < (row.started_at as number)) refuse(`workout ends before it starts`);

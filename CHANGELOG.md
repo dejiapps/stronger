@@ -2,6 +2,14 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.18 (2026-12-27)
+
+- Programs: build a program of weeks and days, with one of your templates on each day
+- Keep several programs and pick the one you're doing. The Workout tab shows it with the workout that's next up
+- Finishing a workout moves the program on to the next day, and after the last week it starts again
+- Tap the program's name on the Workout tab to see every week and start any day
+- Your templates are still there, one tap away, and can be started on their own
+
 ## 1.0.17 (2026-12-27)
 
 - Cards stand out from the background in dark mode
