@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -83,6 +84,7 @@ private val ItemSize = 48.dp
 private val FabSize = 56.dp
 private val LabelWidth = 72.dp
 private val ItemSpacing = 4.dp
+private val FabGap = 8.dp
 
 private fun <T> bouncy() = spring<T>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
 
@@ -104,8 +106,15 @@ fun FloatingNavBar(items: List<NavBarItem>, selectedIndex: Int, fab: NavBarFab?,
     val fabScale by animateFloatAsState(if (fab != null) 1f else 0f, bouncy(), label = "fab")
     val shownFab = lastFab
 
-    val fabSlot: @Composable () -> Unit = if (fabScale > 0.01f && shownFab != null) {
-        {
+    // The toolbar and its button are laid out here rather than in the toolbar's own button slot, which
+    // keeps the button's room when there is none and so leaves the pill off centre.
+    Row(
+        modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp).padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NavBarPill(items, selectedIndex, hideLabel)
+        if (fabScale > 0.01f && shownFab != null) {
+            Spacer(Modifier.width(FabGap * fabScale))
             Box(Modifier.size(FabSize * fabScale), contentAlignment = Alignment.Center) {
                 FloatingActionButton(
                     onClick = { if (fab != null) { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); fab.onClick() } },
@@ -119,14 +128,17 @@ fun FloatingNavBar(items: List<NavBarItem>, selectedIndex: Int, fab: NavBarFab?,
                 }
             }
         }
-    } else {
-        {}
     }
+}
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NavBarPill(items: List<NavBarItem>, selectedIndex: Int, hideLabel: Boolean) {
+    val haptics = LocalHapticFeedback.current
     HorizontalFloatingToolbar(
-        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 16.dp).padding(bottom = 8.dp),
         expanded = true,
-        floatingActionButton = fabSlot,
+        // Lifted off the page, as it was in the toolbar's button slot.
+        modifier = Modifier.shadow(3.dp, FloatingToolbarDefaults.ContainerShape),
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(
             toolbarContentColor = MaterialTheme.colorScheme.onSurface,
             toolbarContainerColor = MaterialTheme.colorScheme.primary,
