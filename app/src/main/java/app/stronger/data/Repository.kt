@@ -342,6 +342,15 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
         )
     }
 
+    /** One exercise in one past workout: its sets in order. */
+    class PastSession(val workoutId: Long, val startedAt: Long, val sets: List<SetEntity>)
+
+    /** The last [limit] workouts started before [before] that included the exercise, newest first, at every step and on every machine. */
+    suspend fun pastSessions(exerciseId: Long, before: Long, limit: Int): List<PastSession> =
+        workoutDao.exerciseSets(listOf(exerciseId)).filter { it.startedAt < before }
+            .groupBy { it.set.workoutId }.entries.take(limit)
+            .map { (id, rows) -> PastSession(id, rows.first().startedAt, rows.map { it.set }) }
+
     /** Sets from the most recent workout (started before [before]) that included each exercise. */
     suspend fun previousSets(exerciseIds: List<Long>, before: Long = Long.MAX_VALUE, steps: Map<Long, Long?> = emptyMap()): HistoryMap<List<SetEntity>> =
         history(exerciseIds, before, steps).previous

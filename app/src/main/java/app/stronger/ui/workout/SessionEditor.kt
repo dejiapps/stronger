@@ -133,6 +133,14 @@ import app.stronger.data.Bests
 import app.stronger.data.Suspect
 import app.stronger.data.SuspectField
 import app.stronger.data.addExercises
+import app.stronger.data.exerciseAfter
+import app.stronger.data.SessionExercise
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import app.stronger.data.moveExerciseTo
 import app.stronger.data.addSection
 import app.stronger.data.canHaveSections
@@ -348,6 +356,8 @@ fun SessionEditorScreen(
     var reordering by remember { mutableStateOf<ReorderState?>(null) }
     val latest by rememberUpdatedState(session)
     var picking by rememberSaveable { mutableStateOf(false) }
+    // Set when exercises are picked in a live workout, so it turns to the first of them once they're in.
+    var justPicked by remember { mutableStateOf(false) }
     // The section that picked exercises join; null: the default (the last section).
     var pickSection by rememberSaveable { mutableStateOf<Long?>(null) }
     // The section being named: NEW_SECTION for a new one.
@@ -386,15 +396,138 @@ fun SessionEditorScreen(
             // The names stay up until the full list has the new order and shows the exercise where it was dropped.
             scope.launch {
                 withTimeoutOrNull(500) { snapshotFlow { order(latest) }.first { it == moved } }
-                val row = sectionRows(latest, showEmpty = sectionsEditable).indexOfFirst { it.key == r.dragged.key }
-                val above = (r.fingerY - r.pitch / 2).coerceIn(0f, listState.layoutInfo.viewportSize.height / 3f)
-                if (row >= 0) listState.scrollToItem(row + (if (saveFailed) 2 else 1), -above.toInt())
+                if (!live) {
+                    val row = sectionRows(latest, showEmpty = sectionsEditable).indexOfFirst { it.key == r.dragged.key }
+                    val above = (r.fingerY - r.pitch / 2).coerceIn(0f, listState.layoutInfo.viewportSize.height / 3f)
+                    if (row >= 0) listState.scrollToItem(row + 1, -above.toInt())
+                }
                 if (reordering === r) reordering = null
             }
         }
     }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbar = remember { SnackbarHostState() }
+    // Starts, moves and ends the drag of [ex] by its name; [yOf] turns where the finger went down into its height in the area under the app bar.
+    val reorderOf = { ex: SessionExercise, yOf: (Float) -> Float? ->
+        Reorder(
+            onStart = { grab ->
+                val y = yOf(grab)
+                if (reordering == null && y != null) {
+                    // Closes the keyboard, for room.
+                    focus.clearFocus()
+                    reordering = ReorderState(ex, sectionRows(latest, showEmpty = sectionsEditable), y, with(density) { 20.dp.toPx() })
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                }
+            },
+            onDrag = { dy ->
+                reordering?.takeIf { it.dragged.key == ex.key }?.let {
+                    if (it.drag(dy)) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                }
+            },
+            onEnd = { reordering?.takeIf { it.dragged.key == ex.key }?.let(finishDrag) },
+        )
+    }
+    // An exercise's card: in the list for templates and past workouts, on its own page in a live workout.
+    val exerciseCard: @Composable (SessionExercise, Modifier, Reorder?) -> Unit = { ex, modifier, reorder ->
+        val info = exercises[ex.exerciseId]
+        ExerciseBlock(
+            ex = ex,
+            index = session.exercises.indexOf(ex),
+            session = session,
+            info = info,
+            previous = previous.of(ex),
+            bests = bests.of(ex),
+            effortKey = effortKey,
+            onEffortKey = { effortKey = it },
+            settings = settings,
+            mode = mode,
+            store = store,
+            exerciseNames = exercises,
+            onReplace = { replacing = ex.key },
+            onOpenExercise = { onOpenExercise(ex.exerciseId) },
+            onToggleSet = { e, st ->
+                val set = ex.sets.firstOrNull { it.key == st }
+                // Live workouts complete sets through ActiveWorkout for hints, records and rest.
+                if (live) c.active.toggleSet(e, st)
+                else store.update { it.updateSet(e, st) { x -> x.copy(done = !x.done) } }
+                // Ask how hard a working set was right after ticking it.
+                effortKey = when {
+                    set == null || set.done -> effortKey.takeIf { it != st }
+                    live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(info) -> st
+                    else -> effortKey
+                }
+            },
+            modifier = modifier,
+            reorder = reorder,
+            onTimeSet = { e, st ->
+                if (session.setTimer?.setKey == st) c.active.cancelSetTimer() else c.active.startSetTimer(e, st)
+            },
+            onAddPause = if (live) c.active::addPause else { e, st, goal -> store.update { it.updateSet(e, st) { x -> x.addPause(goal) } } },
+            onStickyNote = if (mode is EditorMode.Template || info == null) null else if (mode is EditorMode.History) { v ->
+                (store as? LocalEditor)?.setSticky(info.id, v.trim())
+            } else { v ->
+                // Starts at once and can't be cancelled, so a note saved as the screen closes still lands.
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    withContext(NonCancellable) { c.repo.getExercise(info.id)?.let { c.repo.updateExercise(it.copy(notes = v.trim())) } }
+                }
+            },
+            onDeleted = { message, undo ->
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    if (snackbar.showSnackbar(message, actionLabel = "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) undo()
+                }
+            },
+        )
+    }
+    // Live workouts show one exercise a page; page 0 is the overview.
+    val pager = rememberPagerState(initialPage = remember { startPage(session) }) { session.exercises.size + 1 }
+    // Where the area under the app bar starts on the screen, for drags that begin in the overview.
+    var areaTop by remember { mutableFloatStateOf(0f) }
+    if (live) {
+        // The exercise on screen stays the one on screen when the order changes around it.
+        var shown by rememberSaveable { mutableStateOf<Long?>(null) }
+        LaunchedEffect(pager.settledPage) {
+            shown = latest.exercises.getOrNull(pager.settledPage - 1)?.key
+            focus.clearFocus()
+        }
+        val order = session.exercises.map { it.key }
+        var known by remember { mutableStateOf(order) }
+        LaunchedEffect(order) {
+            val added = order.indexOfFirst { it !in known }
+            known = order
+            val at = order.indexOf(shown)
+            when {
+                // Exercises just picked: straight to the first of them.
+                added >= 0 && justPicked -> { justPicked = false; pager.animateScrollToPage(added + 1) }
+                shown != null && at < 0 -> shown = order.getOrNull(pager.currentPage - 1)
+                at >= 0 && at + 1 != pager.currentPage -> pager.scrollToPage(at + 1)
+            }
+        }
+        // Moves on once a set is ticked on the page being shown, wherever the tick came from (the row, a set timer).
+        val autoAdvance by rememberUpdatedState(settings.autoAdvance)
+        LaunchedEffect(Unit) {
+            var before = latest
+            var move: Job? = null
+            snapshotFlow { latest }.collect { now ->
+                val ticked = now.exercises.firstOrNull { ex ->
+                    before.exercises.firstOrNull { it.key == ex.key }?.let { old -> ex.sets.count { it.done } > old.sets.count { it.done } } == true
+                }
+                before = now
+                val from = pager.currentPage
+                if (ticked == null || !autoAdvance || now.exercises.getOrNull(from - 1)?.key != ticked.key) return@collect
+                val next = now.exerciseAfter(ticked.key) ?: return@collect
+                move?.cancel()
+                move = launch {
+                    // Long enough to see the tick land.
+                    delay(500)
+                    // "Reps left?" is asked on this page, so it waits a little for the answer.
+                    withTimeoutOrNull(4000) { snapshotFlow { effortKey }.first { k -> k == null || ticked.sets.none { it.key == k } } }
+                    val to = latest.exercises.indexOfFirst { it.key == next }
+                    if (to >= 0 && pager.currentPage == from && !pager.isScrollInProgress) pager.animateScrollToPage(to + 1)
+                }
+            }
+        }
+    }
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     if (!live) BackHandler { confirmLeave = true }
 
@@ -446,22 +579,31 @@ fun SessionEditorScreen(
         // Behind the timer's full screen, screen readers shouldn't find any of this.
         modifier = Modifier.imePadding().then(if (timerFocus) Modifier.clearAndSetSemantics {} else Modifier),
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 160.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (saveFailed) item(key = "saveFailed") {
-                    Text(
+        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).onGloballyPositioned { areaTop = it.positionInRoot().y }) {
+            if (live) WorkoutPager(
+                session, pager, exercises, settings,
+                overviewTop = {
+                    if (saveFailed) Text(
                         "Couldn't save this workout to storage; finish it soon.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                }
-                item(key = "header") { SessionHeader(mode, session, store, if (clock != null) session.estimatedEnd(pace, clock.value) else null) }
+                    SessionHeader(mode, session, store, if (clock != null) session.estimatedEnd(pace, clock.value) else null)
+                },
+                card = { ex -> exerciseCard(ex, Modifier, null) },
+                reorder = { ex -> reorderOf(ex) { y -> y - areaTop } },
+                onAdd = { pickSection = null; picking = true },
+                onCancel = { confirmDiscard = true },
+                onOpenExercise = onOpenExercise,
+            )
+            else LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 160.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "header") { SessionHeader(mode, session, store, null) }
                 val rows = sectionRows(session, showEmpty = sectionsEditable)
                 items(rows, key = { it.key }) { row ->
                     when (row) {
@@ -484,74 +626,9 @@ fun SessionEditorScreen(
                             onAdd = { pickSection = row.section.key; picking = true },
                             modifier = Modifier.animateItem(),
                         )
-                        is SectionRow.Exercise -> {
-                            val ex = row.ex
-                            val info = exercises[ex.exerciseId]
-                            ExerciseBlock(
-                                ex = ex,
-                                index = session.exercises.indexOf(ex),
-                                session = session,
-                                info = info,
-                                previous = previous.of(ex),
-                                bests = bests.of(ex),
-                                effortKey = effortKey,
-                                onEffortKey = { effortKey = it },
-                                settings = settings,
-                                mode = mode,
-                                store = store,
-                                exerciseNames = exercises,
-                                onReplace = { replacing = ex.key },
-                                onOpenExercise = { onOpenExercise(ex.exerciseId) },
-                                onToggleSet = { e, st ->
-                                    val set = ex.sets.firstOrNull { it.key == st }
-                                    // Live workouts complete sets through ActiveWorkout for hints, records and rest.
-                                    if (live) c.active.toggleSet(e, st)
-                                    else store.update { it.updateSet(e, st) { x -> x.copy(done = !x.done) } }
-                                    // Ask how hard a working set was right after ticking it.
-                                    effortKey = when {
-                                        set == null || set.done -> effortKey.takeIf { it != st }
-                                        live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(info) -> st
-                                        else -> effortKey
-                                    }
-                                },
-                                modifier = Modifier.animateItem(),
-                                reorder = Reorder(
-                                    onStart = { grabY ->
-                                        val top = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == ex.key }?.offset
-                                        if (reordering == null && top != null) {
-                                            // Closes the keyboard, for room.
-                                            focus.clearFocus()
-                                            reordering = ReorderState(ex, sectionRows(latest, showEmpty = sectionsEditable), top + grabY, with(density) { 20.dp.toPx() })
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        }
-                                    },
-                                    onDrag = { dy ->
-                                        reordering?.takeIf { it.dragged.key == ex.key }?.let {
-                                            if (it.drag(dy)) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                                        }
-                                    },
-                                    onEnd = { reordering?.takeIf { it.dragged.key == ex.key }?.let(finishDrag) },
-                                ),
-                                onTimeSet = { e, st ->
-                                    if (session.setTimer?.setKey == st) c.active.cancelSetTimer() else c.active.startSetTimer(e, st)
-                                },
-                                onAddPause = if (live) c.active::addPause else { e, st, goal -> store.update { it.updateSet(e, st) { x -> x.addPause(goal) } } },
-                                onStickyNote = if (mode is EditorMode.Template || info == null) null else if (mode is EditorMode.History) { v ->
-                                    (store as? LocalEditor)?.setSticky(info.id, v.trim())
-                                } else { v ->
-                                    // Starts at once and can't be cancelled, so a note saved as the screen closes still lands.
-                                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                        withContext(NonCancellable) { c.repo.getExercise(info.id)?.let { c.repo.updateExercise(it.copy(notes = v.trim())) } }
-                                    }
-                                },
-                                onDeleted = { message, undo ->
-                                    scope.launch {
-                                        snackbar.currentSnackbarData?.dismiss()
-                                        if (snackbar.showSnackbar(message, actionLabel = "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) undo()
-                                    }
-                                },
-                            )
-                        }
+                        is SectionRow.Exercise -> exerciseCard(row.ex, Modifier.animateItem(), reorderOf(row.ex) { grabY ->
+                            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == row.ex.key }?.offset?.plus(grabY)
+                        })
                     }
                 }
                 item(key = "footer") {
@@ -574,12 +651,6 @@ fun SessionEditorScreen(
                             ) {
                                 Icon(Icons.Filled.ViewAgenda, null)
                                 Text("  Add section", style = MaterialTheme.typography.titleSmall)
-                            }
-                        }
-                        if (live) {
-                            VSpace(8.dp)
-                            TextButton(onClick = { confirmDiscard = true }) {
-                                Text("Cancel workout", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -659,7 +730,7 @@ fun SessionEditorScreen(
         ExercisePickerDialog(multi = true, title = "Add exercises", onDismiss = { picking = false }) { ids ->
             picking = false
             val target = pickSection
-            if (live) c.active.addExercises(ids, target)
+            if (live) { justPicked = ids.isNotEmpty(); c.active.addExercises(ids, target) }
             else store.update { s -> s.addExercises(ids, { 3 }, sectionKey = target ?: s.lastSectionKey) }
         }
     }
