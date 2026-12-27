@@ -139,6 +139,8 @@ import app.stronger.data.estimatedEnd
 import app.stronger.data.isPaused
 import app.stronger.data.pausedSince
 import app.stronger.data.replaceExercise
+import app.stronger.data.templateSlot
+import app.stronger.data.replaceExerciseForGood
 import app.stronger.data.loadUnit
 import app.stronger.data.of
 import app.stronger.data.tracksEffort
@@ -344,6 +346,8 @@ fun SessionEditorScreen(
     var deletingSection by rememberSaveable { mutableStateOf<Long?>(null) }
     val sectionsEditable = mode is EditorMode.Template && session.canHaveSections
     var replacing by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The exercise being replaced and the one picked for it, while asking for how long.
+    var replaceFor by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
     var timerSheet by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
     // Sets that look like typos, checked when finishing.
@@ -680,8 +684,33 @@ fun SessionEditorScreen(
     replacing?.let { key ->
         ExercisePickerDialog(multi = false, title = "Replace exercise", onDismiss = { replacing = null }) { ids ->
             replacing = null
-            ids.firstOrNull()?.let { id -> store.update { it.replaceExercise(key, id) } }
+            ids.firstOrNull()?.let { id ->
+                // A program's workout can keep the new exercise: asked when the old one has a place in its template.
+                val templateId = session.templateId
+                val slot = if (live && session.programId != null && session.pool == null) session.templateSlot(key) else null
+                if (templateId == null || slot == null || slot.first == id) store.update { it.replaceExercise(key, id) }
+                else scope.launch {
+                    if (c.repo.templateHasExercise(templateId, slot.first)) replaceFor = key to id
+                    else store.update { it.replaceExercise(key, id) }
+                }
+            }
         }
+    }
+    replaceFor?.let { (key, id) ->
+        val old = session.exercises.firstOrNull { it.key == key }
+        val templateId = session.templateId
+        val slot = session.templateSlot(key)
+        if (old == null || templateId == null || slot == null) replaceFor = null
+        else ReplaceForDialog(
+            old = exercises[old.exerciseId]?.name ?: "this exercise", new = exercises[id]?.name ?: "the new exercise", workout = session.name,
+            onDismiss = { replaceFor = null },
+            onSession = { replaceFor = null; store.update { it.replaceExercise(key, id) } },
+            onEveryTime = {
+                replaceFor = null
+                store.update { it.replaceExerciseForGood(key, id) }
+                scope.launch { withContext(NonCancellable) { c.repo.swapTemplateExercise(templateId, slot.first, slot.second, id) } }
+            },
+        )
     }
     if (timerSheet) {
         RestPickerSheet(
@@ -721,6 +750,23 @@ fun SessionEditorScreen(
             dismissButton = { TextButton(onClick = { confirmLeave = false; scope.launch { onSave() } }) { Text("Save") } },
         )
     }
+}
+
+/** Asks whether a program workout's replaced exercise is for today or for the workout itself. */
+@Composable
+private fun ReplaceForDialog(old: String, new: String, workout: String, onDismiss: () -> Unit, onSession: () -> Unit, onEveryTime: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Replace for how long?") },
+        text = { Text("Do $new instead of $old just this session, or every time you do ${workout.ifBlank { "this workout" }}?") },
+        confirmButton = { TextButton(onClick = onEveryTime) { Text("Every time") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onSession) { Text("Just this session") }
+            }
+        },
+    )
 }
 
 /** Asks before saving a live workout, saying how many unticked sets will be left out. */

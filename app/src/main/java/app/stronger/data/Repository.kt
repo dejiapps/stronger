@@ -216,6 +216,20 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
         return saveTemplate(id, withSections)
     }
 
+    /** Whether template [id] has exercise [exerciseId], so a workout from it can swap that exercise in the template too. Never for a pool. */
+    suspend fun templateHasExercise(id: Long, exerciseId: Long): Boolean =
+        templateDao.get(id)?.takeIf { !it.isPool }?.let { t -> decodeTemplate(t)?.any { it.exerciseId == exerciseId } } == true
+
+    /**
+     * Swaps the [nth] entry of exercise [oldId] in template [id] for [newId] (see [withExerciseSwapped]),
+     * which changes every program day that is this template.
+     */
+    suspend fun swapTemplateExercise(id: Long, oldId: Long, nth: Int, newId: Long) = db.withTransaction {
+        val t = templateDao.get(id)?.takeIf { !it.isPool } ?: return@withTransaction
+        val swapped = decodeTemplate(t)?.withExerciseSwapped(oldId, nth, newId) ?: return@withTransaction
+        templateDao.update(t.copy(exercisesJson = AppJson.encodeToString(swapped)))
+    }
+
     /** Deletes a template, and the program days that were it. */
     suspend fun deleteTemplate(id: Long) = db.withTransaction {
         for (p in programDao.all()) {
