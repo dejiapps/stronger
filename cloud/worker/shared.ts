@@ -12,6 +12,7 @@ export const TABLES: Record<string, string[]> = {
     'machine_id', 'plates', 'goal_plates',
   ],
   templates: ['id', 'name', 'notes', 'exercises', 'created_at', 'last_used_at', 'position', 'is_pool', 'pool_draw'],
+  programs: ['id', 'name', 'notes', 'weeks', 'created_at', 'is_current', 'next_day_key'],
   measurements: ['id', 'kind', 'taken_at', 'value', 'hc_id'],
   health_days: [
     'id', 'date', 'steps', 'resting_heart_rate', 'sleep_minutes', 'sleep_start', 'sleep_end', 'exercise_minutes',
@@ -29,6 +30,7 @@ export const REQUIRED: Record<string, string[]> = {
   workouts: ['name', 'started_at', 'ended_at'],
   sets: ['workout_id', 'exercise_id', 'exercise_index', 'set_index', 'type'],
   templates: ['name', 'created_at'],
+  programs: ['name', 'created_at'],
   measurements: ['kind', 'taken_at', 'value'],
   health_days: ['date'],
   health_sessions: ['hc_id', 'title', 'exercise_type', 'type_label', 'started_at', 'ended_at', 'source'],
@@ -68,7 +70,7 @@ export function json(body: unknown, status = 200): Response {
  * version in row_versions (migration 0007), so the newest change wins whichever side made it.
  * Health tables aren't here: the phone rebuilds them from Health Connect.
  */
-export const EDITABLE = ['exercises', 'progressions', 'machines', 'workouts', 'sets', 'templates', 'measurements'];
+export const EDITABLE = ['exercises', 'progressions', 'machines', 'workouts', 'sets', 'templates', 'programs', 'measurements'];
 
 export const isEditable = (table: string): boolean => EDITABLE.includes(table);
 

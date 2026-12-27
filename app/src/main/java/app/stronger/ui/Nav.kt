@@ -85,6 +85,9 @@ import app.stronger.ui.workout.EditorMode
 import app.stronger.ui.workout.FinishedScreen
 import app.stronger.ui.workout.SessionEditorRoute
 import app.stronger.ui.workout.WorkoutHomeScreen
+import app.stronger.ui.workout.ProgramEditorScreen
+import app.stronger.ui.workout.ProgramsScreen
+import app.stronger.ui.workout.TemplatesScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
@@ -95,6 +98,9 @@ import kotlinx.serialization.Serializable
 @Serializable object ExercisesTab
 @Serializable object LiveWorkout
 @Serializable data class TemplateEditor(val id: Long = -1)
+@Serializable object TemplatesRoute
+@Serializable object ProgramsRoute
+@Serializable data class ProgramEditor(val id: Long)
 @Serializable data class ExerciseDetail(val id: Long)
 @Serializable data class WorkoutDetail(val id: Long)
 @Serializable data class EditWorkout(val id: Long)
@@ -123,6 +129,9 @@ class Nav(private val c: NavHostController, private val host: Lifecycle) {
     private inline fun <reified T : Any> has() = runCatching { c.getBackStackEntry<T>() }.isSuccess
 
     fun template(id: Long = -1) = c.navigate(TemplateEditor(id))
+    fun templates() = c.navigate(TemplatesRoute)
+    fun programs() = c.navigate(ProgramsRoute)
+    fun program(id: Long) = c.navigate(ProgramEditor(id))
     fun exercise(id: Long) = c.navigate(ExerciseDetail(id))
     fun workout(id: Long) = c.navigate(WorkoutDetail(id))
     fun editWorkout(id: Long) = c.navigate(EditWorkout(id))
@@ -211,6 +220,9 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                     popExitTransition = { slideOutVertically { it / 3 } + fadeOut() },
                 ) { Page { SessionEditorRoute(EditorMode.Live, nav) } }
                 composable<TemplateEditor> { Page { SessionEditorRoute(EditorMode.Template(it.toRoute<TemplateEditor>().id), nav) } }
+                composable<TemplatesRoute> { Page { TemplatesScreen(nav) } }
+                composable<ProgramsRoute> { Page { ProgramsScreen(nav) } }
+                composable<ProgramEditor> { Page { ProgramEditorScreen(it.toRoute<ProgramEditor>().id, nav) } }
                 composable<EditWorkout> { Page { SessionEditorRoute(EditorMode.History(it.toRoute<EditWorkout>().id), nav) } }
                 composable<ExerciseDetail> { Page { ExerciseDetailScreen(it.toRoute<ExerciseDetail>().id, nav) } }
                 composable<WorkoutDetail> { Page { WorkoutDetailScreen(it.toRoute<WorkoutDetail>().id, nav) } }

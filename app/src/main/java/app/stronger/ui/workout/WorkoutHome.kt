@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -149,6 +151,9 @@ fun defaultWorkoutName(): String = DefaultWorkoutNames[
 fun WorkoutHomeScreen(nav: Nav) {
     val c = LocalContext.current.container
     val templates by c.repo.templates.collectAsStateWithLifecycle(emptyList())
+    // Null until read, so the templates don't flash by before the program that replaces them.
+    val programs by c.repo.programs.collectAsStateWithLifecycle(null)
+    val current = programs?.firstOrNull { it.isCurrent }
     val workouts by c.repo.workouts.collectAsStateWithLifecycle(emptyList())
     val exercises by c.repo.exerciseIndex.collectAsStateWithLifecycle(emptyMap())
     val settings by c.settings.settings.collectAsStateWithLifecycle(AppSettings())
@@ -203,17 +208,11 @@ fun WorkoutHomeScreen(nav: Nav) {
     }
     val skipped = balance?.takeIf { (part, _) -> settings.balanceDismissed != "${part.part.name}@${part.lastTrained}" }
     val recap = recapState.value?.takeIf { settings.recapDismissed != recapMonth.toString() }
-    var preview by remember { mutableStateOf<TemplateEntity?>(null) }
     var orderInfo by remember { mutableStateOf(false) }
-    var pendingStart by remember { mutableStateOf<Session?>(null) }
-    var deleting by remember { mutableStateOf<TemplateEntity?>(null) }
     val scope = rememberCoroutineScope()
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-    fun start(session: Session) {
-        if (c.active.isActive) pendingStart = session
-        else { c.active.start(session); nav.liveWorkout() }
-    }
+    val start = rememberStartWorkout(nav)
+    val sheets = rememberTemplateSheets(nav, exercises, start)
 
     Scaffold(
         topBar = { LargeFlexibleTopAppBar(title = { Text("Workout") }, scrollBehavior = scroll) },
@@ -263,59 +262,74 @@ fun WorkoutHomeScreen(nav: Nav) {
                     }
                 }
             }
-            item {
-                SectionHeader("Templates") {
-                    IconButton(onClick = { orderInfo = true }) { Icon(Icons.Outlined.Info, "How templates are ordered") }
-                    FilledTonalIconButton(onClick = { nav.template() }) { Icon(Icons.Filled.Add, "New template") }
-                }
-            }
-            if (templates.isEmpty()) {
+            if (current != null) {
                 item {
-                    EmptyState(
-                        Icons.Outlined.ViewAgenda, "No templates yet",
-                        "Save the workouts you repeat, like Push, Pull or Legs, and start them in one tap.",
-                    ) { OutlinedButton(onClick = { nav.template() }) { Text("Create a template") } }
+                    SectionHeader("Program") { TextButton(onClick = { nav.programs() }) { Text("All programs") } }
                 }
-            }
-            items(ordered, key = { it.id }) { t ->
-                val summary = remember(t.exercisesJson, exercises) {
-                    c.repo.templateExercises(t).map { it.sets.size to (exercises[it.exerciseId]?.name ?: "Exercise") }
+                item {
+                    CurrentProgramCard(
+                        current, templates, exercises, workouts,
+                        onEdit = { nav.program(current.id) },
+                        onPreview = { t, spot -> sheets.preview(t, spot) },
+                        onStart = { t, spot ->
+                            if (t.isPool) sheets.preview(t, spot) else start(c.repo.sessionFromTemplate(t).copy(programId = spot.programId, programDayKey = spot.dayKey))
+                        },
+                    )
                 }
-                val sectionNames = remember(t.exercisesJson) { if (t.isPool) emptyList() else sectionsOf(c.repo.templateExercises(t)).map { it.name } }
-                TemplateCard(
-                    t, summary, sectionNames,
-                    upNext = t.id == upNext,
-                    duration = remember(workouts, t.id, t.name) { typicalDuration(workouts, t.id, t.name) },
-                    onClick = { preview = t },
-                    onEdit = { nav.template(t.id) },
-                    onDuplicate = { scope.launch { c.repo.duplicateTemplate(t.id) } },
-                    onDelete = { deleting = t },
-                    modifier = Modifier.animateItem(),
-                )
+                item {
+                    Card(
+                        onClick = { nav.templates() },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.ViewAgenda, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HSpace(16.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text("Templates", style = MaterialTheme.typography.titleMediumEmphasized)
+                                Text(
+                                    "${plural(templates.size, "workout")} to use in programs or start on their own",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else if (programs != null) {
+                item {
+                    SectionHeader("Templates") {
+                        TextButton(onClick = { nav.programs() }) { Text("Programs") }
+                        IconButton(onClick = { orderInfo = true }) { Icon(Icons.Outlined.Info, "How templates are ordered") }
+                        FilledTonalIconButton(onClick = { nav.template() }) { Icon(Icons.Filled.Add, "New template") }
+                    }
+                }
+                if (templates.isEmpty()) {
+                    item {
+                        EmptyState(
+                            Icons.Outlined.ViewAgenda, "No templates yet",
+                            "Save the workouts you repeat, like Push, Pull or Legs, and start them in one tap.",
+                        ) { OutlinedButton(onClick = { nav.template() }) { Text("Create a template") } }
+                    }
+                }
+                templateCards(ordered, upNext, exercises, workouts, sheets, nav)
             }
         }
     }
 
     if (orderInfo) TemplateOrderSheet(templates.firstOrNull { it.id == upNext }?.name) { orderInfo = false }
+}
 
-    preview?.let { t ->
-        val previewRows = remember(t.exercisesJson, exercises) {
-            c.repo.templateExercises(t).map { Triple(it.sets.size, exercises[it.exerciseId], it.sectionKey?.let { _ -> it.sectionName ?: "Section" }) }
-        }
-        TemplatePreviewSheet(
-            t, previewRows,
-            onDismiss = { preview = null },
-            onEdit = { preview = null; nav.template(t.id) },
-            onStart = { count ->
-                preview = null
-                if (!t.isPool) start(c.repo.sessionFromTemplate(t))
-                else scope.launch {
-                    if (count != t.poolDraw) c.repo.setPoolDraw(t.id, count)
-                    start(c.repo.sessionFromPool(t, count))
-                }
-            },
-        )
-    }
+/** Where in a program a workout is started from: finishing it moves the program on from that day. */
+data class ProgramSpot(val programId: Long, val dayKey: Long)
+
+/** Starts a workout and opens it; with one already in progress, asks first whether to throw that away. */
+@Composable
+fun rememberStartWorkout(nav: Nav): (Session) -> Unit {
+    val c = LocalContext.current.container
+    val active by c.active.session.collectAsStateWithLifecycle()
+    var pendingStart by remember { mutableStateOf<Session?>(null) }
     pendingStart?.let { s ->
         AlertDialog(
             onDismissRequest = { pendingStart = null },
@@ -329,17 +343,88 @@ fun WorkoutHomeScreen(nav: Nav) {
             dismissButton = { TextButton(onClick = { pendingStart = null; nav.liveWorkout() }) { Text("Resume") } },
         )
     }
+    return { session ->
+        if (c.active.isActive) pendingStart = session
+        else { c.active.start(session); nav.liveWorkout() }
+    }
+}
+
+/** Opens a template's preview (as a day of a program, when given its spot) or asks before deleting it. */
+class TemplateSheets(val preview: (TemplateEntity, ProgramSpot?) -> Unit, val delete: (TemplateEntity) -> Unit)
+
+/** The preview sheet and delete dialog every list of templates shares. */
+@Composable
+fun rememberTemplateSheets(nav: Nav, exercises: Map<Long, ExerciseEntity>, start: (Session) -> Unit): TemplateSheets {
+    val c = LocalContext.current.container
+    val scope = rememberCoroutineScope()
+    var preview by remember { mutableStateOf<Pair<TemplateEntity, ProgramSpot?>?>(null) }
+    var deleting by remember { mutableStateOf<TemplateEntity?>(null) }
+    preview?.let { (t, spot) ->
+        val previewRows = remember(t.exercisesJson, exercises) {
+            c.repo.templateExercises(t).map { Triple(it.sets.size, exercises[it.exerciseId], it.sectionKey?.let { _ -> it.sectionName ?: "Section" }) }
+        }
+        fun Session.inProgram() = copy(programId = spot?.programId, programDayKey = spot?.dayKey)
+        TemplatePreviewSheet(
+            t, previewRows,
+            onDismiss = { preview = null },
+            onEdit = { preview = null; nav.template(t.id) },
+            onStart = { count ->
+                preview = null
+                if (!t.isPool) start(c.repo.sessionFromTemplate(t).inProgram())
+                else scope.launch {
+                    if (count != t.poolDraw) c.repo.setPoolDraw(t.id, count)
+                    start(c.repo.sessionFromPool(t, count).inProgram())
+                }
+            },
+        )
+    }
     deleting?.let { t ->
+        val inPrograms by produceState(0, t.id) { value = c.repo.programsUsing(t.id) }
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("Delete \"${t.name}\"?") },
-            text = { Text("Workouts you've done from it stay in your history.") },
+            text = {
+                Text(
+                    "Workouts you've done from it stay in your history." +
+                        if (inPrograms > 0) " It's a day in ${plural(inPrograms, "program")}; those days are removed." else "",
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { deleting = null; scope.launch { c.repo.deleteTemplate(t.id) } }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+        )
+    }
+    return remember { TemplateSheets({ t, spot -> preview = t to spot }, { deleting = it }) }
+}
+
+/** A card per template. [upNext] marks the one a rotation says comes next; null marks none. */
+fun LazyListScope.templateCards(
+    templates: List<TemplateEntity>,
+    upNext: Long?,
+    exercises: Map<Long, ExerciseEntity>,
+    workouts: List<WorkoutEntity>,
+    sheets: TemplateSheets,
+    nav: Nav,
+) {
+    items(templates, key = { it.id }) { t ->
+        val c = LocalContext.current.container
+        val scope = rememberCoroutineScope()
+        val summary = remember(t.exercisesJson, exercises) {
+            c.repo.templateExercises(t).map { it.sets.size to (exercises[it.exerciseId]?.name ?: "Exercise") }
+        }
+        val sectionNames = remember(t.exercisesJson) { if (t.isPool) emptyList() else sectionsOf(c.repo.templateExercises(t)).map { it.name } }
+        TemplateCard(
+            t, summary, sectionNames,
+            upNext = t.id == upNext,
+            duration = remember(workouts, t.id, t.name) { typicalDuration(workouts, t.id, t.name) },
+            onClick = { sheets.preview(t, null) },
+            onEdit = { nav.template(t.id) },
+            onDuplicate = { scope.launch { c.repo.duplicateTemplate(t.id) } },
+            onDelete = { sheets.delete(t) },
+            modifier = Modifier.animateItem(),
         )
     }
 }
@@ -438,7 +523,7 @@ private fun WeekCard(workouts: List<WorkoutEntity>, goal: Int) {
 }
 
 @Composable
-private fun TemplateCard(
+internal fun TemplateCard(
     t: TemplateEntity,
     lines: List<Pair<Int, String>>,
     sections: List<String>,

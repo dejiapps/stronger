@@ -63,7 +63,7 @@ import kotlinx.serialization.json.put
 // ---------------- Pure parts: rows, diffing, batching ----------------
 
 /** Tables mirrored to the cloud, in the order they're sent. */
-val CloudTables = listOf("exercises", "progressions", "machines", "workouts", "sets", "templates", "measurements", "health_days", "health_sessions")
+val CloudTables = listOf("exercises", "progressions", "machines", "workouts", "sets", "templates", "programs", "measurements", "health_days", "health_sessions")
 
 private fun Boolean.bit() = if (this) 1 else 0
 
@@ -109,6 +109,12 @@ fun TemplateEntity.cloudRow() = buildJsonObject {
     put("id", id); put("name", name); put("notes", notes); put("exercises", exercisesJson)
     put("created_at", createdAt); put("last_used_at", lastUsedAt); put("position", position)
     put("is_pool", isPool.bit()); put("pool_draw", poolDraw)
+}
+
+/** The weeks column holds the program's JSON as text, like a template's exercises. */
+fun ProgramEntity.cloudRow() = buildJsonObject {
+    put("id", id); put("name", name); put("notes", notes); put("weeks", weeksJson)
+    put("created_at", createdAt); put("is_current", isCurrent.bit()); put("next_day_key", nextDayKey)
 }
 
 fun MeasurementEntity.cloudRow() = buildJsonObject {
@@ -289,6 +295,11 @@ fun templateFromCloud(r: JsonObject) = TemplateEntity(
     isPool = r.bool("is_pool"), poolDraw = r.int("pool_draw"),
 )
 
+fun programFromCloud(r: JsonObject) = ProgramEntity(
+    id = r.long("id")!!, name = r.text("name")!!, notes = r.text("notes") ?: "", weeksJson = r.text("weeks") ?: "[]",
+    createdAt = r.long("created_at")!!, isCurrent = r.bool("is_current"), nextDayKey = r.long("next_day_key"),
+)
+
 fun measurementFromCloud(r: JsonObject) = MeasurementEntity(
     id = r.long("id")!!, kind = MeasureKind.valueOf(r.text("kind")!!), takenAt = r.long("taken_at")!!, value = r.double("value")!!,
     hcId = r.text("hc_id"),
@@ -372,6 +383,9 @@ suspend fun applyCloudChanges(db: AppDatabase, changes: JsonObject): CloudApplie
             "templates" -> decoded.mapNotNull { (c, r) -> runCatching { templateFromCloud(r) }.getOrNull()?.let { c to it } }.let { ok ->
                 dao.upsertTemplates(ok.map { it.second }); ok.forEach { (c, _) -> done(table, c) }
             }
+            "programs" -> decoded.mapNotNull { (c, r) -> runCatching { programFromCloud(r) }.getOrNull()?.let { c to it } }.let { ok ->
+                dao.upsertPrograms(ok.map { it.second }); ok.forEach { (c, _) -> done(table, c) }
+            }
             "measurements" -> decoded.mapNotNull { (c, r) -> runCatching { measurementFromCloud(r) }.getOrNull()?.let { c to it } }.let { ok ->
                 dao.upsertMeasurements(ok.map { it.second }); ok.forEach { (c, m) -> done(table, c); measurementsSaved += m }
             }
@@ -401,6 +415,7 @@ suspend fun applyCloudChanges(db: AppDatabase, changes: JsonObject): CloudApplie
                     dao.deleteSets(part)
                 }
                 "templates" -> dao.deleteTemplates(part)
+                "programs" -> dao.deletePrograms(part)
                 "measurements" -> {
                     measurementsDeleted += dao.measurements(part)
                     dao.deleteMeasurements(part)
@@ -845,6 +860,7 @@ class CloudSync(
                 if ("workouts" in tables) put("workouts", db.workouts().all().map { it.id to { it.cloudRow().toString() } })
                 if ("sets" in tables) put("sets", db.workouts().allSets().map { it.id to { it.cloudRow().toString() } })
                 if ("templates" in tables) put("templates", db.templates().all().map { it.id to { it.cloudRow().toString() } })
+                if ("programs" in tables) put("programs", db.programs().all().map { it.id to { it.cloudRow().toString() } })
                 if ("measurements" in tables) put("measurements", db.measurements().all().map { it.id to { it.cloudRow().toString() } })
                 if ("health_days" in tables) put("health_days", db.health().allDays().map { it.id to { it.cloudRow().toString() } })
                 if ("health_sessions" in tables) put("health_sessions", db.health().allSessions().map { it.id to { it.cloudRow().toString() } })

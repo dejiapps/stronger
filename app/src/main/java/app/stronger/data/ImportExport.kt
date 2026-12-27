@@ -6,7 +6,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** The newest backup format this app writes and can restore. */
-const val BACKUP_VERSION = 5
+const val BACKUP_VERSION = 6
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -27,6 +27,8 @@ data class Backup(
     /** Added in format 5: what Health Connect gave, since it may not keep it as long. Null in older backups. */
     val healthDays: List<HealthDayEntity>? = null,
     val healthSessions: List<HealthSessionEntity>? = null,
+    /** Added in format 6. */
+    val programs: List<ProgramEntity> = emptyList(),
 )
 
 class BackupManager(private val repo: Repository) {
@@ -46,6 +48,7 @@ class BackupManager(private val repo: Repository) {
                 machines = db.machines().all(),
                 healthDays = db.health().allDays(),
                 healthSessions = db.health().allSessions(),
+                programs = db.programs().all(),
             )
         }
         return AppJson.encodeToString(backup)
@@ -59,13 +62,14 @@ class BackupManager(private val repo: Repository) {
         val db = repo.database
         val m = db.maintenance()
         db.withTransaction {
-            m.clearSets(); m.clearWorkouts(); m.clearTemplates(); m.clearProgressions(); m.clearMachines(); m.clearExercises(); m.clearMeasurements()
+            m.clearSets(); m.clearWorkouts(); m.clearPrograms(); m.clearTemplates(); m.clearProgressions(); m.clearMachines(); m.clearExercises(); m.clearMeasurements()
             m.insertExercises(backup.exercises)
             m.insertProgressions(backup.progressions)
             m.insertMachines(backup.machines)
             m.insertWorkouts(backup.workouts)
             m.insertSets(backup.sets)
             m.insertTemplates(backup.templates)
+            m.insertPrograms(backup.programs)
             m.insertMeasurements(backup.measurements)
             // An older backup says nothing about health history, so what's here stays.
             backup.healthDays?.let { m.clearHealthDays(); db.health().upsertDays(it) }
