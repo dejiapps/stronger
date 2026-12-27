@@ -56,6 +56,7 @@ import app.stronger.data.Repository
 import app.stronger.data.Session
 import app.stronger.data.SessionExercise
 import app.stronger.data.TrackingType
+import app.stronger.ui.components.HSpace
 import app.stronger.ui.components.SetLabels
 import app.stronger.ui.components.SetSummaryRow
 import app.stronger.ui.components.VSpace
@@ -138,7 +139,9 @@ fun WorkoutPager(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { scope.launch { pager.animateScrollToPage(0) } }) {
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, Modifier.size(18.dp))
-                        Text("  Overview")
+                        // A gap, not spaces in the label: the end-to-end flows find the button by its exact text.
+                        HSpace(8.dp)
+                        Text("Overview")
                     }
                     val section = session.sections.firstOrNull { it.key == ex.sectionKey }?.name
                     Text(
