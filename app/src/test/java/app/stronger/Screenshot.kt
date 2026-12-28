@@ -25,6 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -54,10 +56,17 @@ class Screenshot : AppUi() {
         while (!seeded) settle(1)
         if (System.getenv("SHOT_UPDATE") == "1") saveNewerRelease(container)
 
-        ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
         load()
         System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }.forEach(::tap)
         System.getenv("SHOT_HOLD")?.takeIf { it.isNotEmpty() }?.let { hold(it, System.getenv("SHOT_DRAG")?.toFloatOrNull() ?: 0f) }
+        System.getenv("SHOT_BACK")?.toLongOrNull()?.let { ms ->
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            shadowOf(Looper.getMainLooper()).idle()
+            // One frame to start the animation, then the rest.
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(ms)
+        }
         captureScreenRoboImage(File(out!!), RoborazziOptions(taskType = RoborazziTaskType.Record))
     }
 
