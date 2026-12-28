@@ -1,5 +1,7 @@
 package app.stronger.ui.history
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -206,6 +208,7 @@ fun HistoryScreen(nav: Nav) {
     }
     if (pickDay.isNotEmpty()) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { pickDay = emptyList() },
             title = { Text(pickDay.first().startedAt.formatDate("EEE, MMM d")) },
             text = {
@@ -391,7 +394,7 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
                     IconButton(onClick = { nav.editWorkout(id) }) { Icon(Icons.Filled.Edit, "Edit workout") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
                                 text = { Text("Do it again") }, leadingIcon = { Icon(Icons.Filled.Replay, null) },
                                 onClick = {
@@ -505,6 +508,7 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
 
     if (confirmDelete) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this workout?") },
             text = { Text("It's removed from your history and stats for good.") },

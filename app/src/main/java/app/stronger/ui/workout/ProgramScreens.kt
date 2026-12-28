@@ -1,5 +1,7 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -452,7 +454,7 @@ fun ProgramsScreen(nav: Nav) {
                             Text(p.title, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
-                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                                     DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; nav.program(p.id) })
                                     DropdownMenuItem(
                                         text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
@@ -489,6 +491,7 @@ fun ProgramsScreen(nav: Nav) {
 @Composable
 private fun DeleteProgramDialog(p: ProgramEntity, onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text("Delete \"${p.title}\"?") },
         text = { Text("Its templates and the workouts you've done from it stay.") },
@@ -535,7 +538,7 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                         }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
                                     onClick = { menu = false; scope.launch { c.repo.duplicateProgram(id); nav.back() } },
@@ -567,7 +570,7 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                         FilledTonalIconButton(onClick = { picking = Picking(week = w) }) { Icon(Icons.Filled.Add, "Add day to week ${w + 1}") }
                         Box {
                             IconButton(onClick = { weekMenu = true }) { Icon(Icons.Filled.MoreVert, "Week ${w + 1} options") }
-                            DropdownMenu(expanded = weekMenu, onDismissRequest = { weekMenu = false }) {
+                            DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = weekMenu, onDismissRequest = { weekMenu = false }) {
                                 DropdownMenuItem(
                                     text = { Text("Duplicate week") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
                                     onClick = { weekMenu = false; edit { it.duplicateWeek(w) } },
@@ -612,7 +615,7 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                             }
                             Box {
                                 IconButton(onClick = { dayMenu = true }) { Icon(Icons.Filled.MoreVert, "Day ${d + 1} options") }
-                                DropdownMenu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
+                                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
                                     if (t != null) {
                                         DropdownMenuItem(
                                             text = { Text("Edit workout") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },

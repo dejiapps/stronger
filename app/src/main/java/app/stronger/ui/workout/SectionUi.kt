@@ -1,5 +1,7 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +98,7 @@ fun SectionHeader(
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Section options for ${section.name}") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                         val items = buildList {
                             add(Triple("Add exercises", Icons.Filled.Add, SectionAction.ADD_EXERCISES))
                             add(Triple("Rename", Icons.Filled.Edit, SectionAction.RENAME))
@@ -166,6 +168,7 @@ fun SectionNameSheet(initial: SessionSection?, onDismiss: () -> Unit, onSave: (S
 @Composable
 fun DeleteSectionDialog(section: SessionSection, count: Int, onDismiss: () -> Unit, onDelete: (withExercises: Boolean) -> Unit) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text("Delete ${section.name}?") },
         text = {
@@ -191,6 +194,7 @@ fun DeleteSectionDialog(section: SessionSection, count: Int, onDismiss: () -> Un
 @Composable
 fun MoveToSectionDialog(session: Session, current: Long?, onDismiss: () -> Unit, onPick: (Long?) -> Unit) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text("Move to section") },
         text = {

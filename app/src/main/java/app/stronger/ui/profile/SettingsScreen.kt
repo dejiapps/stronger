@@ -1,5 +1,6 @@
 package app.stronger.ui.profile
 
+import app.stronger.ui.theme.dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
 import androidx.compose.ui.semantics.Role
@@ -439,6 +440,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
         val sources by produceState(emptyList<String>()) { value = runCatching { c.health.recentSources() }.getOrDefault(emptyList()) }
         val options = listOf("", "*") + (sources + listOfNotNull(settings.healthSource.takeIf { it != "" && it != "*" })).distinct()
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { ui.sourceDialog = false },
             title = { Text("Preferred source") },
             text = {
@@ -467,6 +469,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
     if (ui.barDialog) {
         var text by remember { mutableStateOf(settings.unit.fromKg(settings.barWeightKg).clean(1)) }
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { ui.barDialog = false },
             title = { Text("Bar weight") },
             text = {
@@ -486,6 +489,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
     }
     ui.pendingRestore?.let { uri ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { ui.pendingRestore = null },
             title = { Text("Restore this backup?") },
             text = { Text("All workouts, templates and exercises on this phone are replaced by the ones in the backup.") },
@@ -509,6 +513,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
     if (ui.changelogSheet) ChangelogSheet(c.updater.currentVersion) { ui.changelogSheet = false }
     ui.busy?.let { text ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = {},
             confirmButton = {},
             text = {
@@ -521,6 +526,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
     }
     ui.message?.let { (title, body) ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { ui.message = null },
             title = { Text(title) },
             text = { Text(body) },

@@ -1,5 +1,7 @@
 package app.stronger.ui.exercises
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import app.stronger.data.repRecords
 import app.stronger.ui.components.ReadyBadge
@@ -160,7 +162,7 @@ fun ExercisesScreen(nav: Nav) {
                 actions = {
                     Box {
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             Sort.entries.forEach { s ->
                                 DropdownMenuItem(
                                     text = { Text(s.label) },
@@ -377,7 +379,7 @@ fun ExerciseDetailScreen(id: Long, nav: Nav) {
                     IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit exercise") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                             if (canCountPlates(e)) DropdownMenuItem(
                                 text = { Text("Count plates") },
                                 leadingIcon = { Icon(Icons.Outlined.FitnessCenter, null) },
@@ -440,6 +442,7 @@ fun ExerciseDetailScreen(id: Long, nav: Nav) {
     }
     if (confirmDelete) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete ${e.name}?") },
             text = { Text("It disappears from your exercise list. Workouts that used it keep their history.") },

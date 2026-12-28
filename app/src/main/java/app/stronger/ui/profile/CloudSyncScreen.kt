@@ -1,5 +1,6 @@
 package app.stronger.ui.profile
 
+import app.stronger.ui.theme.dialog
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.stronger.data.CloudLoss
 import java.util.Locale
@@ -139,6 +140,7 @@ fun CloudSyncScreen(nav: Nav) {
 
     if (confirmResend) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmResend = false },
             title = { Text("Upload everything again?") },
             text = { Text("The cloud copy is replaced with what's on this phone. Anything only in the cloud is lost.") },
@@ -148,6 +150,7 @@ fun CloudSyncScreen(nav: Nav) {
     }
     if (confirmDisconnect) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmDisconnect = false },
             title = { Text("Stop syncing?") },
             text = { Text("This phone forgets the server and its token. Everything already in the cloud stays there.") },
@@ -261,6 +264,7 @@ private fun ConnectForm() {
 
     loss?.let { l ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { loss = null },
             title = { Text("Replace the cloud copy?") },
             text = {

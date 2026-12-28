@@ -1,6 +1,7 @@
 package app.stronger.ui.charts
 
 import androidx.compose.ui.semantics.semantics
+import app.stronger.ui.theme.card
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.foundation.Canvas
@@ -134,7 +135,7 @@ fun LineChart(
             drawPath(path, c.primary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         if (offsets.size <= 40) offsets.forEach {
-            drawCircle(c.surfaceContainerLow, 5.dp.toPx(), it)
+            drawCircle(c.card, 5.dp.toPx(), it)
             drawCircle(c.primary, 4.dp.toPx(), it)
         }
         val sel = selected ?: points.lastIndex
@@ -142,7 +143,7 @@ fun LineChart(
         if (selected != null) {
             drawLine(c.outline, Offset(o.x, top), Offset(o.x, bottom), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
         }
-        drawCircle(c.surfaceContainerLow, 7.dp.toPx(), o)
+        drawCircle(c.card, 7.dp.toPx(), o)
         drawCircle(c.primary, 6.dp.toPx(), o)
         tooltip(tm, "${points[sel].label} · ${formatX(points[sel].x)}", o, tipStyle, c.inverseSurface)
     }

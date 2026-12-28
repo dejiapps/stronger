@@ -1,5 +1,7 @@
 package app.stronger.ui.exercises
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -157,6 +159,7 @@ fun ProgressionsCard(
     }
     active.firstOrNull { it.id == removing }?.let { p ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { removing = null },
             title = { Text("Remove ${p.name}?") },
             text = { Text("Workouts done at this step keep their label and records.") },
@@ -172,7 +175,7 @@ private fun StepMenu(canMoveUp: Boolean, canMoveDown: Boolean, onEdit: () -> Uni
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Step options") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { open = false; onEdit() })
             if (canMoveUp) DropdownMenuItem(text = { Text("Move earlier") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) }, onClick = { open = false; onMove(-1) })
             if (canMoveDown) DropdownMenuItem(text = { Text("Move later") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) }, onClick = { open = false; onMove(1) })
@@ -190,6 +193,7 @@ private fun StepMenu(canMoveUp: Boolean, canMoveDown: Boolean, onEdit: () -> Uni
 private fun LabelHistoryDialog(count: Int, steps: List<ProgressionEntity>, currentId: Long?, onDismiss: () -> Unit, onLabel: (Long) -> Unit) {
     var pick by rememberSaveable { mutableStateOf(currentId ?: steps.firstOrNull()?.id) }
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text("Which step were your past workouts?") },
         text = {

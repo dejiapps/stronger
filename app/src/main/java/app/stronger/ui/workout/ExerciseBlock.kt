@@ -1,5 +1,7 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import app.stronger.data.isWorking
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -591,7 +593,7 @@ private fun ExerciseMenu(
     onOpenExercise: () -> Unit,
 ) {
     val superset = ex.supersetId != null
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(
             text = { Text(if (ex.note.isEmpty()) "Add note" else "Edit note") },
             leadingIcon = { Icon(Icons.Outlined.StickyNote2, null) },
@@ -732,6 +734,7 @@ private fun ExerciseDialogs(
         ExerciseDialog.SUPERSET -> {
             val others = session.exercises.filter { it.key != ex.key && (ex.supersetId == null || it.supersetId != ex.supersetId) }
             AlertDialog(
+                containerColor = MaterialTheme.colorScheme.dialog,
                 onDismissRequest = onDismiss,
                 title = { Text("Superset with") },
                 text = {
@@ -877,7 +880,7 @@ private fun SetRow(
                         tint = MaterialTheme.colorScheme.tertiary,
                     )
                 }
-                DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                     SetType.entries.forEach { t ->
                         DropdownMenuItem(
                             text = { Text(t.label) },
@@ -1061,7 +1064,7 @@ private fun PauseChip(reps: Int, onSet: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         InputChip(selected = open, onClick = { open = true }, label = { Text("+$reps") })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onSet(reps - 1) }, enabled = reps > 1) { Icon(Icons.Filled.Remove, "One rep fewer") }
                 Text(

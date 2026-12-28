@@ -27,7 +27,9 @@ import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import app.stronger.ui.theme.dialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -295,6 +297,7 @@ fun MeasurementSheet(
                 }) { Text("OK") }
             },
             dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
-        ) { DatePicker(state) }
+            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.dialog),
+        ) { DatePicker(state, colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.dialog)) }
     }
 }
