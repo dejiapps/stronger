@@ -1,5 +1,6 @@
 package app.stronger.ui.history
 
+import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
@@ -155,7 +156,7 @@ fun HistoryScreen(nav: Nav) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        topBar = { LargeFlexibleTopAppBar(title = { Text("History") }, scrollBehavior = scroll) },
+        topBar = { LargeFlexibleTopAppBar(title = { Text("History") }, actions = { SettingsButton(nav) }, scrollBehavior = scroll) },
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { padding ->
         LazyColumn(

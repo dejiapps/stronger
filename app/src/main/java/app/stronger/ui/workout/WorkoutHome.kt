@@ -1,5 +1,6 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.stronger.data.sectionsOf
@@ -217,7 +218,7 @@ fun WorkoutHomeScreen(nav: Nav) {
     val sheets = rememberTemplateSheets(nav, exercises, start)
 
     Scaffold(
-        topBar = { LargeFlexibleTopAppBar(title = { Text("Workout") }, scrollBehavior = scroll) },
+        topBar = { LargeFlexibleTopAppBar(title = { Text("Workout") }, actions = { SettingsButton(nav) }, scrollBehavior = scroll) },
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { padding ->
         LazyColumn(

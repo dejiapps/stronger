@@ -1,5 +1,6 @@
 package app.stronger.ui.exercises
 
+import app.stronger.ui.SettingsButton
 import app.stronger.data.repRecords
 import app.stronger.ui.components.ReadyBadge
 import app.stronger.data.readyToProgress
@@ -169,6 +170,7 @@ fun ExercisesScreen(nav: Nav) {
                             }
                         }
                     }
+                    SettingsButton(nav)
                 },
                 scrollBehavior = scroll,
             )
