@@ -59,7 +59,7 @@ class Screenshot : AppUi() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         load()
         System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }.forEach(::tap)
-        System.getenv("SHOT_HOLD")?.takeIf { it.isNotEmpty() }?.let { hold(it, System.getenv("SHOT_DRAG")?.toFloatOrNull() ?: 0f) }
+        System.getenv("SHOT_HOLD")?.takeIf { it.isNotEmpty() }?.let { hold(it, System.getenv("SHOT_DRAG")?.toFloatOrNull() ?: 0f, System.getenv("SHOT_SWIPE")?.toFloatOrNull() ?: 0f) }
         System.getenv("SHOT_BACK")?.toLongOrNull()?.let { ms ->
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             shadowOf(Looper.getMainLooper()).idle()
