@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -478,6 +481,7 @@ private fun SummaryTab(
         if (e.notes.isNotBlank()) item {
             Text(e.notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        item { MusclesCard(e) }
         item { progression() }
         item {
             val recent = sessions.sortedByDescending { it.startedAt }
@@ -547,6 +551,37 @@ private fun SummaryTab(
                 }
             }
         }
+    }
+}
+
+/** A front and back body with the exercise's main and helping muscles coloured in; nothing when none are known. */
+@Composable
+private fun MusclesCard(e: ExerciseEntity) {
+    val use = remember(e.name, e.bodyPart) { app.stronger.data.musclesFor(e) }
+    if (use.isEmpty) return
+    val colors = app.stronger.ui.musclemap.muscleMapColors()
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Text("Muscles worked", style = MaterialTheme.typography.titleMediumEmphasized)
+            if (use.estimated) Text(
+                "A guess from the name and body part", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            app.stronger.ui.musclemap.MuscleMap(use, Modifier.padding(vertical = 12.dp).height(200.dp).align(Alignment.CenterHorizontally), colors)
+            MuscleLegendRow("Main", use.primary, colors.primary)
+            MuscleLegendRow("Also", use.secondary, colors.secondary)
+        }
+    }
+}
+
+@Composable
+private fun MuscleLegendRow(title: String, muscles: Set<app.stronger.data.Muscle>, color: androidx.compose.ui.graphics.Color) {
+    if (muscles.isEmpty()) return
+    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+        HSpace(8.dp)
+        Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(44.dp))
+        Text(muscles.joinToString { it.label }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
