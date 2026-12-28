@@ -2,6 +2,15 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.24 (2026-12-28)
+
+- Make sheets, dialogs and menus stand out from the page in dark mode (#31)
+- Show a heat map of the muscles worked on a past workout's page (#30)
+- Slide the page off to the right when swiping back (#29)
+- Change, add and delete templates in the web app (#28)
+- Stop the pause test racing the rest that a ticked set starts (#21)
+- Fix, add and delete past workouts in the web app (#27)
+
 ## 1.0.23 (2026-12-28)
 
 - Swipe left and right between the Workout, History, Exercises and Profile tabs. Tapping a tab slides to it
