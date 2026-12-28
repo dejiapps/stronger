@@ -2,6 +2,11 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.21 (2026-12-28)
+
+- Every exercise's page shows the muscles it works on a front and back body map, with main muscles in a stronger shade than the ones that help. It works offline, and for your own exercises it's a guess from the name and body part
+- Replacing an exercise in a workout started from a program or template asks whether it's just for this session or every time you do that workout
+
 ## 1.0.20 (2026-12-27)
 
 - Removed the bar at the bottom of an exercise's page: sets are entered and ticked on their rows, and the page has its full height back
