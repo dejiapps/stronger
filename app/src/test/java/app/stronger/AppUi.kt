@@ -87,12 +87,15 @@ abstract class AppUi {
         load()
     }
 
-    /** Presses and holds the text [label], then moves the finger [dragDp] down (or up, if negative) and leaves it there. */
-    protected fun hold(label: String, dragDp: Float) {
+    /**
+     * Presses and holds the text [label], then moves the finger [dragDp] down (or up, if negative) and
+     * [swipeDp] to the right (or left, if negative), and leaves it there.
+     */
+    protected fun hold(label: String, dragDp: Float, swipeDp: Float = 0f) {
         val node = compose.onAllNodes(hasText(label))[0]
         node.performTouchInput { down(center) }
         settle(10)
-        if (dragDp != 0f) repeat(10) { node.performTouchInput { moveBy(Offset(0f, dragDp / 10 * density)) }; settle(1) }
+        if (dragDp != 0f || swipeDp != 0f) repeat(10) { node.performTouchInput { moveBy(Offset(swipeDp / 10 * density, dragDp / 10 * density)) }; settle(1) }
         settle(10)
     }
 

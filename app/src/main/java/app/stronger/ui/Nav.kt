@@ -19,11 +19,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.launch
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -75,7 +81,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -109,10 +114,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
-@Serializable object ProfileTab
-@Serializable object HistoryTab
-@Serializable object WorkoutTab
-@Serializable object ExercisesTab
+/** The four tabs, side by side on one screen so they can be swiped between. */
+@Serializable object TabsRoute
 @Serializable object LiveWorkout
 @Serializable data class TemplateEditor(val id: Long = -1)
 @Serializable object TemplatesRoute
@@ -159,20 +162,15 @@ class Nav(private val c: NavHostController, private val host: Lifecycle) {
     fun cloudSync() = c.navigate(CloudSyncRoute)
     fun health() = c.navigate(HealthRoute)
     fun finished(id: Long, trimmedMs: Long = 0) = c.navigate(Finished(id, trimmedMs)) { popUpTo(LiveWorkout) { inclusive = true } }
-    fun tab(route: Any) = c.navigate(route) {
-        popUpTo(c.graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
 }
 
-private data class Tab(val route: Any, val label: String, val selected: ImageVector, val unselected: ImageVector)
+private class Tab(val label: String, val selected: ImageVector, val unselected: ImageVector, val screen: @Composable (Nav) -> Unit)
 
 private val tabs = listOf(
-    Tab(WorkoutTab, "Workout", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle),
-    Tab(HistoryTab, "History", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-    Tab(ExercisesTab, "Exercises", Icons.Filled.FitnessCenter, Icons.Outlined.FitnessCenter),
-    Tab(ProfileTab, "Profile", Icons.Filled.Person, Icons.Outlined.Person),
+    Tab("Workout", Icons.Filled.PlayCircle, Icons.Outlined.PlayCircle) { WorkoutHomeScreen(it) },
+    Tab("History", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth) { HistoryScreen(it) },
+    Tab("Exercises", Icons.Filled.FitnessCenter, Icons.Outlined.FitnessCenter) { ExercisesScreen(it) },
+    Tab("Profile", Icons.Filled.Person, Icons.Outlined.Person) { ProfileScreen(it) },
 )
 
 @Composable
@@ -187,13 +185,16 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
 
     val entry by controller.currentBackStackEntryAsState()
     val dest = entry?.destination
-    val onTab = tabs.any { t -> dest?.hasRoute(t.route::class) == true }
+    val onTab = dest?.hasRoute(TabsRoute::class) == true
+    // Which tab is showing: swiping turns the pages, and so does tapping a tab in the toolbar.
+    val pager = rememberPagerState { tabs.size }
+    val scope = rememberCoroutineScope()
+    val selectedTab = pager.currentPage
 
     // Never over a workout or its results: updating closes the app.
     if (onTab && session == null) UpdateDialog(LocalContext.current.container.updater)
 
     val fabs = remember { NavBarFabs() }
-    val selectedTab = tabs.indexOfFirst { t -> dest?.hasRoute(t.route::class) == true }
     // The toolbar's height, kept while it slides away so the tab leaving with it doesn't jump.
     var barInset by remember { mutableStateOf(0.dp) }
 
@@ -202,13 +203,13 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
         bottomBar = {
             AnimatedVisibility(onTab, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AnimatedVisibility(session != null && dest?.hasRoute(WorkoutTab::class) != true, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    AnimatedVisibility(session != null && selectedTab != 0, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                         session?.let { WorkoutMiniBar(it, nav::liveWorkout) }
                     }
                     FloatingNavBar(
-                        items = tabs.map { t -> NavBarItem(t.label, if (dest?.hasRoute(t.route::class) == true) t.selected else t.unselected) { nav.tab(t.route) } },
+                        items = tabs.mapIndexed { i, t -> NavBarItem(t.label, if (i == selectedTab) t.selected else t.unselected) { scope.launch { pager.animateScrollToPage(i) } } },
                         selectedIndex = selectedTab,
-                        fab = tabs.getOrNull(selectedTab)?.let { fabs.byTab[it.label] },
+                        fab = fabs.byTab[tabs[selectedTab].label],
                     )
                 }
             }
@@ -223,19 +224,17 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
         CompositionLocalProvider(LocalNavBarFabs provides fabs, LocalBottomBarInset provides barInset) {
             NavHost(
                 controller,
-                startDestination = WorkoutTab,
+                startDestination = TabsRoute,
                 modifier = Modifier.bottomBlur(blurHeight, rememberBlurEnabled()),
                 // A page arrives from the right over the screen below, which stays put. Going back (the
                 // back gesture drives the same animation) it shrinks into a card, then slides off to the right.
-                enterTransition = { if (targetState.isTab) fadeIn() + scaleIn(initialScale = 0.96f) else slideInHorizontally { it } + scaleIn(tween(delayMillis = SLIDE_DELAY), initialScale = PAGE_SHRINK) },
-                exitTransition = { if (targetState.isTab) fadeOut() else fadeOut(targetAlpha = 1f) },
-                popEnterTransition = { if (initialState.isTab) fadeIn() else EnterTransition.None },
-                popExitTransition = { if (initialState.isTab) fadeOut() else scaleOut(targetScale = PAGE_SHRINK) + slideOutHorizontally(tween(delayMillis = SLIDE_DELAY)) { it } },
+                enterTransition = { slideInHorizontally { it } + scaleIn(tween(delayMillis = SLIDE_DELAY), initialScale = PAGE_SHRINK) },
+                exitTransition = { fadeOut(targetAlpha = 1f) },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { scaleOut(targetScale = PAGE_SHRINK) + slideOutHorizontally(tween(delayMillis = SLIDE_DELAY)) { it } },
             ) {
-                composable<ProfileTab> { ProfileScreen(nav) }
-                composable<HistoryTab> { HistoryScreen(nav) }
-                composable<WorkoutTab> { WorkoutHomeScreen(nav) }
-                composable<ExercisesTab> { ExercisesScreen(nav) }
+                // (Nor may the graph capture which tab is showing: only the pager's state, which stays the same object.)
+                composable<TabsRoute> { TabPages(pager, nav) }
                 composable<LiveWorkout>(
                     enterTransition = { slideInVertically { it / 3 } + fadeIn() },
                     popExitTransition = { scaleOut(targetScale = 0.95f) + slideOutVertically(tween(delayMillis = SLIDE_DELAY)) { it } },
@@ -258,6 +257,18 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
     }
 }
 
+/** The four tabs side by side: a swipe left or right turns to the next one. */
+@Composable
+private fun TabPages(pager: PagerState, nav: Nav) {
+    val scope = rememberCoroutineScope()
+    // Back from another tab goes to Workout first, as it did when each tab was its own screen.
+    BackHandler(pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
+    // A search left open on one tab shouldn't keep the keyboard up over the next.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(pager.currentPage) { focus.clearFocus() }
+    HorizontalPager(pager, key = { tabs[it].label }) { tabs[it].screen(nav) }
+}
+
 /** Opens Settings, from the app bar of every tab. */
 @Composable
 fun SettingsButton(nav: Nav) {
@@ -267,8 +278,6 @@ fun SettingsButton(nav: Nav) {
 /** How small a page gets before it slides away, and how long it shrinks before the slide starts. */
 private const val PAGE_SHRINK = 0.85f
 private const val SLIDE_DELAY = 150
-
-private val NavBackStackEntry.isTab get() = tabs.any { destination.hasRoute(it.route::class) }
 
 /**
  * A screen that isn't a tab: it stops at the system's navigation bar, and has no toolbar to clear.
