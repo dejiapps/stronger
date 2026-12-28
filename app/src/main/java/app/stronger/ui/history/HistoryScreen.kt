@@ -3,6 +3,7 @@ package app.stronger.ui.history
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import app.stronger.ui.musclemap.heat
 import app.stronger.ui.musclemap.muscleMapColors
@@ -384,7 +385,8 @@ private fun WorkoutMusclesCard(groups: List<List<SetEntity>>, exercises: Map<Lon
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             MuscleHeatMap(heat, Modifier.padding(vertical = 12.dp).height(200.dp).align(Alignment.CenterHorizontally), colors)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // For the eye only: the map says the order aloud, and "More" must stay the menu button's name alone.
+            Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
                 Text("Less", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(
                     Modifier.padding(horizontal = 8.dp).weight(1f).height(8.dp).clip(CircleShape)
