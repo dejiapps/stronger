@@ -1,7 +1,9 @@
+import { useState } from 'preact/hooks';
 import type { Workout, WorkoutSet } from '../api';
 import { loadUnit, liftedKg, formatCompact, formatDate, formatDurationShort, formatOneRm, formatSet, formatTime, fromKg, groupByExercise, oneRm, prLabels, SET_SHORT, unitLabel, workoutMs } from '../format';
 import { Icon } from '../icons';
 import { Async, Link, Stat, TopBar, useApp, useLoad } from '../ui';
+import { WorkoutEditor } from './WorkoutEdit';
 
 /** Numbers working sets 1, 2, 3… and labels the rest by type, like the app. */
 function setLabels(sets: WorkoutSet[]): string[] {
@@ -34,17 +36,20 @@ export function SetRows({ sets, tracking, equipment }: { sets: WorkoutSet[]; tra
 }
 
 export function WorkoutPage({ id }: { id: number }) {
-  const { unit, exercises, machines } = useApp();
+  const { unit, exercises, machines, canEdit } = useApp();
   const l = useLoad<{ workout: Workout; sets: WorkoutSet[] }>(`/workouts/${id}`);
+  const [editing, setEditing] = useState(false);
   return (
     <Async l={l}>
       {({ workout: w, sets }) => {
+        if (editing && canEdit) return <WorkoutEditor stored={{ workout: w, sets }} onDone={() => setEditing(false)} />;
         const groups = groupByExercise(sets);
         const vol = sets.reduce((a, s) => a + liftedKg(s, exercises.get(s.exercise_id)), 0);
         const prs = sets.filter((s) => s.pr_mask).length;
         return (
           <>
-            <TopBar title={w.name} backTo="/history" />
+            <TopBar title={w.name} backTo="/history"
+              actions={canEdit && <button class="btn tonal" onClick={() => setEditing(true)}><Icon name="edit" size={18} />Edit</button>} />
             <p class="body-l muted" style="margin:0 0 16px">
               {formatDate(w.started_at)} · {formatTime(w.started_at)} – {formatTime(w.ended_at)}
               {(w.paused_ms ?? 0) >= 60_000 && ` · paused ${formatDurationShort(w.paused_ms!)}`}

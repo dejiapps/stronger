@@ -217,6 +217,31 @@ a.card:active { border-radius: var(--shape-l); }
 .field input::placeholder { color: var(--md-sys-color-on-surface-variant); }
 .field:focus-within { outline: 2px solid var(--md-sys-color-primary); }
 
+/* ---- Editing ---- */
+.in {
+  height: 40px; padding: 0 12px; border: 0; outline: 0; border-radius: var(--shape-s); min-width: 0;
+  background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font: 400 16px/24px var(--plain);
+}
+.in:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+textarea.in { height: auto; padding: 8px 12px; resize: vertical; }
+.in.wide { width: 100%; }
+.labelled { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+.set-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.set-row .type { width: 104px; flex: none; padding: 0 8px; font-size: 14px; }
+.set-row .cell { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.set-row .cell .in { width: 100%; text-align: right; }
+.set-row .cell span { flex: none; }
+.btn.danger { color: var(--md-sys-color-error); }
+dialog.picker { width: min(480px, calc(100vw - 48px)); }
+.picker-list { max-height: min(420px, 50vh); overflow-y: auto; border-radius: var(--shape-l); }
+.snack {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 8px;
+  min-height: 48px; width: min(480px, calc(100vw - 32px)); padding: 4px 8px 4px 16px; border-radius: var(--shape-m);
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface);
+}
+.snack .btn.text { color: var(--md-sys-color-inverse-primary); }
+@media (max-width: 720px) { .snack { bottom: calc(100px + env(safe-area-inset-bottom)); } }
+
 /* ---- Charts ---- */
 .chart { display: block; overflow: visible; touch-action: pan-y; }
 .chart .grid-line { stroke: var(--md-sys-color-outline-variant); stroke-width: 1; stroke-dasharray: 2 4; }

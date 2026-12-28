@@ -1,4 +1,4 @@
-// Shared helpers for the cloud end-to-end tests (21 and 22): runs the real Worker locally with
+// Shared helpers for the cloud end-to-end tests (21, 22 and 26): runs the real Worker locally with
 // made-up tokens and a throwaway local D1 database. Only --local: nothing here touches Cloudflare.
 // Never use `npm run migrate`, `npm run deploy` or --remote, and never read cloud/.secrets.
 import { spawn, spawnSync } from 'node:child_process';

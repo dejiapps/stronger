@@ -162,7 +162,7 @@ For `.sh` tests (all shell helpers run against `adb -s "$E2E_SERIAL"` only):
 - Never run `npm run migrate`, `npm run deploy` or anything with `--remote`; `worker_start` uses
   only `--local` and its own `--persist-to` directory. Never read `cloud/.secrets`.
 - Never run an emulator on the user's computer, which can't handle one, or work around anything
-  there that blocks it: check the phone tests on GitHub. Tests 21 and 22 need no emulator.
+  there that blocks it: check the phone tests on GitHub. The tests in `cloud/e2e` (21, 22 and 26) need no emulator.
 - The tick button's description is `Complete <exercise> set <n>` and `Mark <exercise> set <n> not
   done` once ticked; the number cells are `<exercise> set <n> weight` / `... reps`.
 - A blank set can't be ticked with no history to fill it from: type the numbers first.
@@ -179,6 +179,6 @@ For `.sh` tests (all shell helpers run against `adb -s "$E2E_SERIAL"` only):
   exercise picker's *Add 1 exercise*, `add-exercise.yaml` hides the keyboard and taps the
   bottom-right corner (`76%,92%`) by position.
 - Default `worker_start` creates `cloud/dist/index.html` if the web app hasn't been built
-  (`dist/` is gitignored); tests 21 and 22 need the real `npm run build`.
+  (`dist/` is gitignored); the tests in `cloud/e2e` need the real `npm run build`.
 - Animations are disabled on the emulator by `run.sh`, but clocks tick forever,
   so wait on text, never on idle.

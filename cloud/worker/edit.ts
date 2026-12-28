@@ -1,6 +1,6 @@
 /**
- * Changing data from the cloud (Claude, through .claude/skills/stronger-data), and handing those
- * changes to the phone.
+ * Changing data from the cloud (Claude, through .claude/skills/stronger-data, and the web app's
+ * workout form in web/src/workoutEdit.ts), and handing those changes to the phone.
  *
  * - POST /api/edit adds, changes and deletes rows of the editable tables, logs the edit and gives
  *   each row a cloud version newer than anything stored, so it wins over older phone copies.

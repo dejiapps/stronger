@@ -1,6 +1,7 @@
 // Test 21: the website shows my training.
 // Playwright against the built web app (npm run build) served by the real Worker running locally,
 // filled through POST /api/sync with 35 workouts. Fails on any browser console error.
+// Signed in with the read-only token throughout; test 26 covers the edit token.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -76,11 +77,6 @@ test('21. the website shows my training', { timeout: 300_000 }, async (t) => {
     await page.getByText("That is the phone's write token").waitFor({ timeout: T });
     assert.equal(await page.evaluate(() => localStorage.getItem('token')), null);
 
-    await input.fill(TOKENS.edit);
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByText('That token can change your data').waitFor({ timeout: T });
-    assert.equal(await page.evaluate(() => localStorage.getItem('token')), null);
-
     await input.fill(TOKENS.read);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await main.locator('.top-bar .title', { hasText: /^Overview$/ }).waitFor({ timeout: T });
@@ -112,6 +108,7 @@ test('21. the website shows my training', { timeout: 300_000 }, async (t) => {
 
   await t.test('history: 30 workouts, then "Load older workouts" brings the rest', async () => {
     await goTab('History', 'History');
+    assert.equal(await main.getByRole('link', { name: 'Add workout' }).count(), 0, 'the read-only token offers no editing');
     const cards = main.locator('a.card[href^="/workouts/"]');
     await cards.first().waitFor({ timeout: T });
     assert.equal(await cards.count(), 30);
@@ -140,6 +137,7 @@ test('21. the website shows my training', { timeout: 300_000 }, async (t) => {
       assert.match(await main.locator('.card', { hasText: 'Squat (Barbell)' }).last().innerText(), /140 kg × 5/);
     };
     await check();
+    assert.equal(await main.getByRole('button', { name: 'Edit' }).count(), 0, 'the read-only token offers no editing');
     await page.reload();
     await main.locator('.top-bar .title', { hasText: /^Heavy Bench Day$/ }).waitFor({ timeout: T });
     assert.equal(new URL(page.url()).pathname, `/workouts/${HEAVY_ID}`);

@@ -15,7 +15,7 @@
 #   and 3 on another. So two of them build the e2e APK, and the phones take the first.
 # - phone runs the shards on API 35 emulators (e2e/ci-phone.sh).
 # - unit runs the Kotlin unit tests.
-# - cloud runs cloud/e2e (tests 21 and 22) with no emulator, then the Android lint checks of those builds.
+# - cloud runs cloud/e2e (tests 21, 22 and 26) with no emulator, then the Android lint checks of those builds.
 # - e2e is the single status check to require for merges: red if anything above failed.
 #
 # A GitHub account gets 20 jobs at a time: 15 phones, 3 APKs, unit and cloud. More shards

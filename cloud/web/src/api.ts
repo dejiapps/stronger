@@ -205,6 +205,25 @@ export async function api<T>(path: string, token = getToken()): Promise<T> {
   return body as T;
 }
 
+/** A change through POST /api/edit or /api/undo. Only the edit token may; the server's reason is the error. */
+export async function send<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${getToken() ?? ''}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401) throw new Unauthorized('That token was not accepted.');
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((out as { error?: string }).error ?? `Request failed (${res.status})`);
+  return out as T;
+}
+
+/** What /api/edit and /api/undo answer. `edit_id` is null when nothing changed. */
+export interface EditResult {
+  edit_id: number | null;
+  changes: { table: string; id: number; action: 'add' | 'change' | 'delete' }[];
+}
+
 // Small in-memory cache so going back to a page is instant; pages refetch in the background.
 const cache = new Map<string, unknown>();
 export const cached = <T>(path: string) => cache.get(path) as T | undefined;
@@ -214,6 +233,6 @@ export async function load<T>(path: string): Promise<T> {
   return v;
 }
 const onClear: (() => void)[] = [];
-/** Runs [f] on sign-out, for module-level caches outside this file. */
+/** Runs [f] on sign-out and after an edit, for module-level caches outside this file. */
 export const onClearCache = (f: () => void) => { onClear.push(f); };
 export const clearCache = () => { cache.clear(); onClear.forEach((f) => f()); };
