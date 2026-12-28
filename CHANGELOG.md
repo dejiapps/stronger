@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.20 (2026-12-27)
+
+- Removed the bar at the bottom of an exercise's page: sets are entered and ticked on their rows, and the page has its full height back
+
 ## 1.0.19 (2026-12-27)
 
 - Live workout: each exercise is its own page, so swipe left and right between exercises. An Overview page lists them all
