@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.25 (2026-12-28)
+
+New app icon: a weight plate inside a violet progress ring, with a themed version for Android's themed icons.
+
 ## 1.0.24 (2026-12-28)
 
 - Make sheets, dialogs and menus stand out from the page in dark mode (#31)
