@@ -5,10 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 scripts/schema-guard.sh || exit $?
-# One Gradle build at a time on this machine, whichever app it's for.
-lock=$HOME/.cache/phantom-android-gradle.lock
-mkdir -p "$(dirname "$lock")"
-flock "$lock" ./gradlew testDebugUnitTest assembleDebug --no-daemon -q 2>&1 | { rg -v '^w: ' || true; } | tail -40
+scripts/gradle.sh testDebugUnitTest assembleDebug -q 2>&1 | { grep -v '^w: ' || true; } | tail -40
 status=${PIPESTATUS[0]}
 # Again: the build is what rewrites the schema files.
 scripts/schema-guard.sh || { [ "$status" -eq 0 ] && status=1; }

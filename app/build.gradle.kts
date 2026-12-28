@@ -172,6 +172,10 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // -PtestForks=3 (the GitHub workflows): that many test classes at a time, each in its own JVM.
     providers.gradleProperty("testForks").orNull?.let { maxParallelForks = it.toInt() }
+    // On macOS (Apple silicon) a test JVM sooner or later spins for ever at one address in code from Java's second
+    // compiler (C2), on Java 21 and 25 alike: the whole run within two minutes, a lone screenshot now and then. With
+    // only the first compiler the tests are as fast and always end.
+    if (System.getProperty("os.name").startsWith("Mac")) jvmArgs("-XX:TieredStopAtLevel=1")
     systemProperty(
         "robolectric.dependency.repo.url",
         "https://maven-central.storage-download.googleapis.com/maven2/",
