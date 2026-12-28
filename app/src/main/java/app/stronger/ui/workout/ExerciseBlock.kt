@@ -1091,7 +1091,7 @@ private fun previousText(p: SetEntity, tracking: TrackingType, unit: WeightUnit)
 internal fun minutesToSeconds(text: String): Int? = text.toDoubleOrNull()?.let { (it * 60).roundToInt() }
 
 @Composable
-internal fun NumberCell(
+private fun NumberCell(
     value: String,
     hint: String,
     decimal: Boolean,
@@ -1103,8 +1103,6 @@ internal fun NumberCell(
     transformation: VisualTransformation = VisualTransformation.None,
     /** Whether the typed text already means [value], so it's left alone while typing. */
     same: (String, String) -> Boolean = { a, b -> a.toDoubleOrNull() == b.toDoubleOrNull() },
-    /** Larger and with no box of its own, for the bar under an exercise's page. */
-    plain: Boolean = false,
     onChange: (String) -> Unit,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -1131,7 +1129,7 @@ internal fun NumberCell(
             }
         },
         singleLine = true,
-        textStyle = (if (plain) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.titleMediumEmphasized).copy(
+        textStyle = MaterialTheme.typography.titleMediumEmphasized.copy(
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface, fontFeatureSettings = "tnum",
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -1150,17 +1148,16 @@ internal fun NumberCell(
         },
         decorationBox = { inner ->
             Box(
-                Modifier.fillMaxWidth().height(if (plain) 40.dp else 36.dp).clip(RoundedCornerShape(10.dp))
-                    .background(if (done || plain) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest),
+                Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (done) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
                 if (text.isEmpty()) {
                     Text(
-                        hint, style = if (plain) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        hint, style = MaterialTheme.typography.titleMedium,
                         // Targets read as a goal to hit; plain hints as a faint reminder of last time.
                         color = if (targeted) MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
-                        // In the bar it's what Complete will save, so it reads nearly as strongly as a typed number.
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (plain) 0.9f else 0.55f),
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -1171,7 +1168,7 @@ internal fun NumberCell(
 }
 
 /** Shows a duration cell's digits as M:SS, filling from the right like a microwave: 5 → 0:05, 130 → 1:30. */
-internal object MinSecTransformation : VisualTransformation {
+private object MinSecTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         val n = raw.length

@@ -107,7 +107,7 @@ fun WorkoutPager(
     ) { page ->
         val ex = session.exercises.getOrNull(page - 1)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = if (ex == null) 160.dp else 96.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 160.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (ex == null) {
