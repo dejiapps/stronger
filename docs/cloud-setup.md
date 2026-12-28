@@ -62,6 +62,7 @@ The server's address is on the **stronger-cloud** page in Cloudflare (it's hidde
   ```
 
   Where there's no such file, set the environment variables `STRONGER_URL`, `STRONGER_READ_TOKEN` and `STRONGER_WRITE_TOKEN` (the edit token) instead.
+- **Claude apps** (optional), on the web and the phone: add the server as a connector with a fourth token. See [claude-connector.md](claude-connector.md).
 
 ## If the deploy fails
 
