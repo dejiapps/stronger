@@ -83,7 +83,34 @@ class WorkoutPagesUiTest : AppUi() {
         assertEquals(1, shown("$bench, 1 of 2 sets done"))
         assertEquals(1, shown("$curl, 0 of 1 set done"))
         tap("$curl, 0 of 1 set done")
+        settle(120)
+        assertEquals(labels().toString(), true, onPage(curl))
+    }
+
+    @Test fun theBarAtTheBottomEntersAndCompletesTheNextSet() {
+        val c = workout()
+        fun set(ex: Int, n: Int) = c.active.session.value!!.exercises[ex].sets[n]
+        assertEquals(1, shown("$bench · set 1 of 2"))
+        tap("More weight")
+        tap("Fewer reps")
+        settle(5)
+        assertEquals("plus adds the usual step", 22.5, set(0, 0).weightKg!!, 0.001)
+        assertEquals("minus takes a rep off", 7, set(0, 0).reps)
+        tap("Complete")
         settle(40)
-        assertEquals(true, onPage(curl))
+        assertEquals("the first set is ticked", true, set(0, 0).done)
+        assertEquals("and it has moved on, the bar with it", 1, shown("$squat · set 1 of 2"))
+        tap("Complete")
+        settle(40)
+        assertEquals("back on the first exercise, at its second set", 1, shown("$bench · set 2 of 2"))
+        assertEquals(false, set(0, 1).done)
+        tap("Comment")
+        settle(5)
+        assertEquals(1, shown("Comment on $bench"))
+        tap("Cancel")
+        settle(5)
+        tap("Overview")
+        settle(40)
+        assertEquals("no bar on the overview", 0, shown("Complete"))
     }
 }
