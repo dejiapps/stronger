@@ -21,8 +21,8 @@ android {
         applicationId = "com.dejiapps.stronger"
         minSdk = 33
         targetSdk = 37
-        versionCode = 23
-        versionName = "1.0.22"
+        versionCode = 24
+        versionName = "1.0.23"
         // Only the e2e build type (see below) turns this on, so the app can reach a local server.
         buildConfigField("boolean", "ALLOW_LOCAL_HTTP", "false")
     }

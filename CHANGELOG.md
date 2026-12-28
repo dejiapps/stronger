@@ -2,6 +2,11 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.23 (2026-12-28)
+
+- Swipe left and right between the Workout, History, Exercises and Profile tabs. Tapping a tab slides to it
+- The Settings button is in the app bar of all four tabs, not just Profile
+
 ## 1.0.22 (2026-12-28)
 
 - Going back from a page, by the back button or the back gesture, shrinks it into a card and then slides it off to the right, following your finger. Pages arrive from the right to match
