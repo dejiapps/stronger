@@ -1,5 +1,6 @@
 package app.stronger.ui.profile
 
+import app.stronger.ui.SettingsButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.util.Locale
 import java.time.format.DateTimeFormatter
@@ -108,7 +109,7 @@ fun ProfileScreen(nav: Nav) {
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text("Profile") },
-                actions = { IconButton(onClick = { nav.settings() }) { Icon(Icons.Filled.Settings, "Settings") } },
+                actions = { SettingsButton(nav) },
                 scrollBehavior = scroll,
             )
         },

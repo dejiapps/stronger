@@ -1,5 +1,7 @@
 package app.stronger.ui
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.State
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -254,6 +256,12 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
             }
         }
     }
+}
+
+/** Opens Settings, from the app bar of every tab. */
+@Composable
+fun SettingsButton(nav: Nav) {
+    IconButton(onClick = { nav.settings() }) { Icon(Icons.Filled.Settings, "Settings") }
 }
 
 /** How small a page gets before it slides away, and how long it shrinks before the slide starts. */
