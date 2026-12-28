@@ -91,6 +91,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
@@ -983,9 +984,14 @@ private fun SetRow(
 
 /** "How many more could you have done?" asked under a set right after it's ticked. */
 @Composable
-private fun EffortPicker(selected: Int?, estimate: Int?, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+internal fun EffortPicker(
+    selected: Int?, estimate: Int?, onPick: (Int) -> Unit, onDismiss: () -> Unit,
+    modifier: Modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 6.dp),
+    /** The buttons' colour when not chosen; the bar passes one that shows on its own background. */
+    container: Color = Color.Unspecified,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 8.dp, top = 2.dp, bottom = 6.dp),
+        modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1004,7 +1010,9 @@ private fun EffortPicker(selected: Int?, estimate: Int?, onPick: (Int) -> Unit, 
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
                     contentPadding = PaddingValues(horizontal = 2.dp),
+                    colors = ToggleButtonDefaults.colors(containerColor = container),
                     modifier = Modifier.weight(1f).height(36.dp).semantics {
+
                         contentDescription = (if (n == 1) "1 rep in reserve" else "$text reps in reserve") + if (estimate == n && selected == null) ", estimated" else ""
                     },
                 ) {

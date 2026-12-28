@@ -31,13 +31,13 @@ class WorkoutPagesUiTest : AppUi() {
     private fun onPage(name: String) = shown("Complete $name set 1") + shown("Mark $name set 1 not done") > 0
 
     /** A live workout of Bench and Squat as a superset of two sets each, then Curl with one, opened. */
-    private fun workout(autoAdvance: Boolean = true): AppContainer {
+    private fun workout(autoAdvance: Boolean = true, effort: Boolean = false): AppContainer {
         offline()
         compose.mainClock.autoAdvance = false
         val c = ApplicationProvider.getApplicationContext<StrongerApp>().container
         settle()
         val ids = await {
-            c.settings.update { it.copy(autoAdvance = autoAdvance, trackEffort = false) }
+            c.settings.update { it.copy(autoAdvance = autoAdvance, trackEffort = effort) }
             if (c.db.exercises().all().isEmpty()) { c.settings.setSeedVersion(0); c.repo.seedIfNeeded() }
             c.db.exercises().all()
         }.associate { it.name to it.id }
@@ -112,5 +112,25 @@ class WorkoutPagesUiTest : AppUi() {
         tap("Overview")
         settle(40)
         assertEquals("no bar on the overview", 0, shown("Complete"))
+    }
+
+    @Test fun theBarAsksForRepsLeftAndLetsItBeChanged() {
+        val c = workout(autoAdvance = false, effort = true)
+        fun rir() = c.active.session.value!!.exercises[0].sets[0].rir
+        assertEquals("nothing to ask before a set is ticked", 0, shown("2 reps in reserve"))
+        tap("Complete")
+        settle(40)
+        assertEquals("asked under the set and in the bar", 2, shown("2 reps in reserve"))
+        tap("2 reps in reserve")
+        settle(20)
+        assertEquals(2, rir())
+        assertEquals("answered, so both fold away", 0, shown("3 reps in reserve"))
+        tap("Set 1 · 2 left")
+        settle(20)
+        assertEquals("the bar's top line opens it again", 2, shown("3 reps in reserve"))
+        tap("3 reps in reserve")
+        settle(20)
+        assertEquals(3, rir())
+        assertEquals(1, shown("Set 1 · 3 left"))
     }
 }

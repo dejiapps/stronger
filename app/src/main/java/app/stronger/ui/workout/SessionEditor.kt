@@ -129,6 +129,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.stronger.container
 import app.stronger.data.AppSettings
 import app.stronger.data.ExerciseEntity
+import app.stronger.data.estimateRir
 import app.stronger.data.Repository
 import app.stronger.data.Session
 import app.stronger.data.SessionStore
@@ -716,6 +717,10 @@ fun SessionEditorScreen(
                         ex, exercises[ex.exerciseId], previous.of(ex), ex.loadUnit(settings.unit), store,
                         onComplete = { st -> toggleSet(ex, st) },
                         modifier = Modifier.onFocusChanged { barFocused = it.hasFocus },
+                        asksEffort = settings.trackEffort,
+                        effortKey = effortKey,
+                        onEffortKey = { effortKey = it },
+                        estimate = { set -> estimateRir(set, exercises[ex.exerciseId], bests.of(ex)) },
                     )
                 }
             }

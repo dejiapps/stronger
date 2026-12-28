@@ -1,5 +1,7 @@
 package app.stronger.ui.workout
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -35,6 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -45,6 +49,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import app.stronger.data.Equipment
+import app.stronger.data.RIR_MAX
+import app.stronger.data.SetType
+import app.stronger.data.tracksEffort
 import app.stronger.data.ExerciseEntity
 import app.stronger.data.SessionExercise
 import app.stronger.data.SessionSet
@@ -149,6 +156,8 @@ private fun barFields(set: SessionSet, hint: SessionSet?, info: ExerciseEntity?,
 /**
  * The bar fixed under a live workout's exercise page: the next set's numbers, big enough for a
  * thumb, with a comment and Complete. It always acts on the exercise's first set that isn't ticked.
+ * "Reps left?" for a ticked set is asked here as well as under its row, and the last working set's
+ * answer can be changed from the bar's top line.
  */
 @Composable
 fun EntryBar(
@@ -159,12 +168,21 @@ fun EntryBar(
     store: SessionStore,
     onComplete: (setKey: Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether effort is asked in this workout at all. */
+    asksEffort: Boolean = false,
+    effortKey: Long? = null,
+    onEffortKey: (Long?) -> Unit = {},
+    estimate: (SessionSet) -> Int? = { null },
 ) {
     val name = info?.name ?: "Exercise"
     val tracking = info?.tracking ?: TrackingType.WEIGHT_REPS
     val index = ex.sets.indexOfFirst { !it.done }
     val set = ex.sets.getOrNull(index)
     val haptics = LocalHapticFeedback.current
+    val effort = asksEffort && tracksEffort(info)
+    // The set being asked about, and the one the top line offers to change: the last working set ticked.
+    val asked = ex.sets.firstOrNull { effort && it.done && it.key == effortKey }
+    val lastWorked = if (effort) ex.sets.lastOrNull { it.done && it.type != SetType.WARMUP } else null
     var commenting by rememberSaveable(ex.key) { mutableStateOf(false) }
     // A phone on its side has no height to spare: everything goes on one line.
     val short = LocalConfiguration.current.screenHeightDp < 480
@@ -205,11 +223,42 @@ fun EntryBar(
             Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                if (set == null) name else "$name · set ${index + 1} of ${ex.sets.size}",
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (set == null) name else "$name · set ${index + 1} of ${ex.sets.size}",
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                )
+                if (lastWorked != null && asked == null) {
+                    val n = ex.sets.indexOf(lastWorked) + 1
+                    val left = lastWorked.rir?.let { if (it >= RIR_MAX) "$RIR_MAX+ left" else "$it left" } ?: "reps left?"
+                    Text(
+                        "Set $n · $left",
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable(onClickLabel = "Change reps left", role = Role.Button) { onEffortKey(lastWorked.key) }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            AnimatedVisibility(asked != null) {
+                // Kept while it folds away.
+                var shown by remember { mutableStateOf(asked) }
+                asked?.let { shown = it }
+                (asked ?: shown)?.let { a ->
+                    EffortPicker(
+                        selected = a.rir,
+                        estimate = estimate(a),
+                        onPick = { r ->
+                            store.update { it.updateSet(ex.key, a.key) { x -> x.copy(rir = r) } }
+                            onEffortKey(null)
+                        },
+                        onDismiss = { onEffortKey(null) },
+                        modifier = Modifier.padding(start = 4.dp),
+                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                }
+            }
             if (short) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { numbers(); buttons() }
             else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { numbers() }
