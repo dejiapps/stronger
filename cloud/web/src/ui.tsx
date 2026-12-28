@@ -49,6 +49,10 @@ export interface AppState {
   machines: Map<number, Machine>;
   signOut: () => void;
   openSettings: () => void;
+  /** Signed in with the edit token: workouts can be changed here. */
+  canEdit: boolean;
+  /** Call after storing edit [editId]: pages load afresh, and a bar offers to undo it (then going to [undoTo], if given). */
+  edited: (message: string, editId: number | null, undoTo?: string) => void;
 }
 
 export const App = createContext<AppState>(null as unknown as AppState);

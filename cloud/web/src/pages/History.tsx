@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, onClearCache, Unauthorized, type Workout, type WorkoutSet } from '../api';
 import { formatMonth, mergeFirstPage, plural } from '../format';
-import { ErrorCard, Loader, Masonry, Section, TopBar, useApp } from '../ui';
+import { Icon } from '../icons';
+import { ErrorCard, Link, Loader, Masonry, Section, TopBar, useApp } from '../ui';
 import { setsByWorkout, WorkoutCard } from './shared';
 
 const PAGE = 30;
@@ -23,7 +24,7 @@ function withSets(sets: Map<number, WorkoutSet[]> | undefined, p: Page): Map<num
 }
 
 export function History() {
-  const { signOut } = useApp();
+  const { signOut, canEdit } = useApp();
   const [state, setState] = useState(saved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +78,7 @@ export function History() {
 
   return (
     <>
-      <TopBar title="History" />
+      <TopBar title="History" actions={canEdit && <Link class="btn tonal" href="/workouts/new"><Icon name="add" size={18} />Add workout</Link>} />
       {error && <ErrorCard message={error} retry={() => more()} />}
       {!state && !error && <Loader />}
       {state && state.workouts.length === 0 && <div class="empty body-l">No workouts synced yet.</div>}

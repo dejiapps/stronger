@@ -157,6 +157,25 @@ function clockParts(t: number): Record<string, number> {
   return Object.fromEntries(parts.formatToParts(t).map((p) => [p.type, Number(p.value)]));
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** An instant as date and time inputs hold it, in the phone's zone: "2026-12-28" and "17:05". */
+export function inputsOf(t: number): { date: string; time: string } {
+  const p = clockParts(t);
+  return { date: `${p.year}-${pad2(p.month)}-${pad2(p.day)}`, time: `${pad2(p.hour)}:${pad2(p.minute)}` };
+}
+
+/** The instant of a date and time typed in the phone's zone (the opposite of [inputsOf]), or null if either isn't one. */
+export function instantOf(date: string, time: string): number | null {
+  const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date), c = /^(\d\d):(\d\d)$/.exec(time);
+  if (!d || !c) return null;
+  const wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +c[1], +c[2]);
+  // How far the zone's clock is ahead of UTC at t.
+  const ahead = (t: number) => { const p = clockParts(t); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - t; };
+  // Twice: the first guess can land on the other side of a clock change.
+  return wall - ahead(wall - ahead(wall));
+}
+
 /** The calendar date of an instant, as days since 1970-01-01: stepping by days and weeks can't trip over DST. */
 export function dayOf(t: number): number {
   const p = clockParts(t);

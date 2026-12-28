@@ -60,7 +60,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 **Data**
 - Back up everything (including measurements and health history) to a JSON file and restore it on any phone.
 - kg or lbs (stored internally as kg), km or miles for cardio (stored as km), default rest, weekly goal, bar weight and available plates.
-- Cloud sync: mirror everything to your own Stronger server (a Cloudflare Worker over D1) and browse it in a Material 3 web app (including a Health page for steps, sleep, resting heart rate and other apps' workouts). It syncs by itself a few seconds after any change, on opening the app and every few hours, sending only the rows that changed. Workouts, sets, exercises, progressions, machines, templates, programs and measurements sync both ways: changes made in the cloud (by Claude, through the stronger-data skill) come down to the phone, and the newest change of a row wins; see `cloud/`. Connecting a phone with fewer workouts than the cloud asks before replacing the cloud copy.
+- Cloud sync: mirror everything to your own Stronger server (a Cloudflare Worker over D1) and browse it in a Material 3 web app (including a Health page for steps, sleep, resting heart rate and other apps' workouts). It syncs by itself a few seconds after any change, on opening the app and every few hours, sending only the rows that changed. Workouts, sets, exercises, progressions, machines, templates, programs and measurements sync both ways: changes made in the cloud (in the web app with the edit token, where past workouts can be fixed, added and deleted, or by Claude through the stronger-data skill) come down to the phone, and the newest change of a row wins; see `cloud/`. Connecting a phone with fewer workouts than the cloud asks before replacing the cloud copy.
 
 **About and updates** (Settings → About)
 - About Stronger, with a link to this repo on GitHub, and the app's version at the bottom of Settings.
@@ -108,7 +108,7 @@ cloud/
 
 First time, in your own Cloudflare account: follow [docs/cloud-setup.md](docs/cloud-setup.md).
 
-Three secrets: `SYNC_TOKEN` (the phone; reads and writes), `EDIT_TOKEN` (the stronger-data skill; reads, plus `/api/edit` and `/api/undo`, never `/api/sync`) and `READ_TOKEN` (the web app and anything else; read-only). Keep all three in `cloud/.secrets`. An optional fourth, `MCP_TOKEN`, lets the Claude apps read and edit through `/mcp` as a custom connector: [docs/claude-connector.md](docs/claude-connector.md).
+Three secrets: `SYNC_TOKEN` (the phone; reads and writes), `EDIT_TOKEN` (the stronger-data skill, and the web app when you want to change workouts there; reads, plus `/api/edit` and `/api/undo`, never `/api/sync`) and `READ_TOKEN` (the web app and anything else; read-only). Keep all three in `cloud/.secrets`. An optional fourth, `MCP_TOKEN`, lets the Claude apps read and edit through `/mcp` as a custom connector: [docs/claude-connector.md](docs/claude-connector.md).
 
 ```bash
 cd cloud
