@@ -194,4 +194,43 @@ class ProgramsTest {
         manager.restore(old)
         assertEquals(emptyList<ProgramEntity>(), repo.programs.first())
     }
+
+    @Test fun replacingForGoodChangesTheTemplateAndSoEveryDayThatIsIt() = runBlocking {
+        fun planned(id: Long, kg: Double) = SessionExercise(exerciseId = id, restSeconds = 90, sets = List(3) { SessionSet(weightKg = kg, reps = 8) })
+        val upper = repo.saveTemplate(null, Session(name = "Upper", exercises = listOf(planned(1, 60.0), planned(2, 40.0))))
+        val live = repo.sessionFromTemplate(repo.template(upper)!!)
+        val bench = live.exercises[0].key
+
+        // For this session only: the template keeps the bench press.
+        val today = live.replaceExercise(bench, 7)
+        assertEquals(listOf(7L, 2L), today.exercises.map { it.exerciseId })
+        assertEquals(listOf(1L, 2L), repo.templateExercises(repo.template(upper)!!).map { it.exerciseId })
+
+        // Then for good, on top of today's swap: it still finds the bench press's place.
+        val (was, nth) = today.templateSlot(bench)!!
+        assertEquals(1L to 0, was to nth)
+        assertEquals(true, repo.templateHasExercise(upper, was))
+        repo.swapTemplateExercise(upper, was, nth, 9)
+        val kept = today.replaceExerciseForGood(bench, 9)
+        assertNull(kept.exercises[0].swappedFrom)
+        val saved = repo.templateExercises(repo.template(upper)!!)
+        assertEquals(listOf(9L, 2L), saved.map { it.exerciseId })
+        assertEquals("the plan stays, without the old exercise's weights", listOf(8, 8, 8), saved[0].sets.map { it.reps })
+        assertEquals(listOf<Double?>(null, null, null), saved[0].sets.map { it.weightKg })
+        assertEquals(90, saved[0].restSeconds)
+        assertEquals("the other exercise is untouched", listOf(40.0, 40.0, 40.0), saved[1].sets.map { it.weightKg })
+
+        // An exercise added during the workout has no place in the template to change.
+        assertEquals(false, repo.templateHasExercise(upper, 55))
+        // Picking the planned exercise again undoes today's swap.
+        assertNull(today.replaceExercise(bench, 1).exercises[0].swappedFrom)
+    }
+
+    @Test fun theSameExerciseTwiceInATemplateSwapsTheOneReplaced() {
+        val template = listOf(SessionExercise(key = 1, exerciseId = 5), SessionExercise(key = 2, exerciseId = 6), SessionExercise(key = 3, exerciseId = 5))
+        val live = Session(name = "A", exercises = template)
+        val (was, nth) = live.templateSlot(3)!!
+        assertEquals(listOf(5L, 6L, 8L), template.withExerciseSwapped(was, nth, 8)!!.map { it.exerciseId })
+        assertNull(template.withExerciseSwapped(99, 0, 8))
+    }
 }

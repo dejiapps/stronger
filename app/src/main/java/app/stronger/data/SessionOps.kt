@@ -49,8 +49,40 @@ fun Session.moveExercise(key: Long, delta: Int): Session {
 }
 
 /** Swaps exercise [key] for another. What you typed stays; what the sets aimed for was the old exercise's, so it goes (see [withGoalsFromLastTime]). */
-fun Session.replaceExercise(key: Long, newExerciseId: Long) =
-    updateExercise(key) { it.copy(exerciseId = newExerciseId, progressionId = null, machineId = null, sets = it.sets.map { s -> s.copy(prMask = 0, plates = null, goal = null, goalKg = null, goalPlates = null) }) }
+fun Session.replaceExercise(key: Long, newExerciseId: Long) = updateExercise(key) {
+    it.copy(
+        exerciseId = newExerciseId, progressionId = null, machineId = null, swappedFrom = it.plannedId.takeIf { was -> was != newExerciseId },
+        sets = it.sets.map { s -> s.copy(prMask = 0, plates = null, goal = null, goalKg = null, goalPlates = null) },
+    )
+}
+
+/** [replaceExercise] when the template the workout started from gets the new exercise too (see [withExerciseSwapped]). */
+fun Session.replaceExerciseForGood(key: Long, newExerciseId: Long) =
+    replaceExercise(key, newExerciseId).updateExercise(key) { it.copy(swappedFrom = null) }
+
+/** The exercise this is in the template its workout started from. */
+private val SessionExercise.plannedId get() = swappedFrom ?: exerciseId
+
+/**
+ * Where exercise [key] of a workout sits in the template it started from: the exercise it is there,
+ * and which of that exercise's entries (from 0), for a template with the same exercise twice.
+ */
+fun Session.templateSlot(key: Long): Pair<Long, Int>? {
+    val ex = exercises.firstOrNull { it.key == key } ?: return null
+    return ex.plannedId to exercises.filter { it.plannedId == ex.plannedId }.indexOf(ex)
+}
+
+/**
+ * A template's exercises with the [nth] entry of exercise [oldId] swapped for [newId]: the same
+ * sets and reps, without the weights, which were the old exercise's. Null when [oldId] isn't there.
+ */
+fun List<SessionExercise>.withExerciseSwapped(oldId: Long, nth: Int, newId: Long): List<SessionExercise>? {
+    val entries = indices.filter { this[it].exerciseId == oldId }
+    val at = entries.getOrNull(nth) ?: entries.lastOrNull() ?: return null
+    return mapIndexed { i, ex ->
+        if (i == at) ex.copy(exerciseId = newId, machineId = null, sets = ex.sets.map { it.copy(weightKg = null, plates = null) }) else ex
+    }
+}
 
 /** Links [a] and [b] into one superset, joining an existing group if either is already in one. */
 fun Session.superset(a: Long, b: Long): Session {
@@ -128,12 +160,12 @@ fun Session.restoreSet(exKey: Long, index: Int, set: SessionSet) = updateExercis
 
 /** A template keeps targets but never completion state. */
 fun Session.asTemplateExercises() = namedSections().exercises.map { ex ->
-    ex.copy(progressionId = null, sets = ex.sets.map { it.copy(done = false, prMask = 0, rir = null, doneAt = null, pauseReps = emptyList(), goal = null, goalKg = null, goalPlates = null, savedId = null) })
+    ex.copy(progressionId = null, swappedFrom = null, sets = ex.sets.map { it.copy(done = false, prMask = 0, rir = null, doneAt = null, pauseReps = emptyList(), goal = null, goalKg = null, goalPlates = null, savedId = null) })
 }
 
 /** Starts a workout from the exercises of a template or a past workout, with fresh keys. Sets with rest-pauses start at the reps before the first. */
 fun List<SessionExercise>.freshCopy() = map { ex ->
-    ex.copy(key = Keys.next(), progressionId = null, sets = ex.sets.map {
+    ex.copy(key = Keys.next(), progressionId = null, swappedFrom = null, sets = ex.sets.map {
         it.copy(
             key = Keys.next(), done = false, prMask = 0, rir = null, doneAt = null, reps = it.straightReps, pauseReps = emptyList(),
             goal = null, goalKg = null, goalPlates = null, savedId = null,
