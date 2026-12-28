@@ -3,7 +3,16 @@ package app.stronger.ui.history
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
+import app.stronger.ui.musclemap.heat
+import app.stronger.ui.musclemap.muscleMapColors
+import app.stronger.ui.musclemap.MuscleHeatMap
+import app.stronger.data.SetType
+import app.stronger.data.muscleHeat
+import app.stronger.data.musclesFor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -353,6 +362,47 @@ fun WorkoutCard(card: WorkoutCardData, settings: AppSettings, steps: Map<Long, P
     }
 }
 
+/**
+ * A front and back body shaded by how much the workout's working sets asked of each muscle; nothing
+ * when no muscles are known. [groups] is the workout's sets, one list for each exercise.
+ */
+@Composable
+private fun WorkoutMusclesCard(groups: List<List<SetEntity>>, exercises: Map<Long, ExerciseEntity>) {
+    val work = remember(groups, exercises) {
+        groups.mapNotNull { group ->
+            val e = exercises[group.first().exerciseId] ?: return@mapNotNull null
+            musclesFor(e) to group.count { it.type != SetType.WARMUP }
+        }
+    }
+    val heat = remember(work) { muscleHeat(work) }
+    if (heat.isEmpty()) return
+    val colors = muscleMapColors()
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.card) {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Text("Muscles worked", style = MaterialTheme.typography.titleMediumEmphasized)
+            if (work.any { it.second > 0 && it.first.estimated }) Text(
+                "Partly a guess from exercise names", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            MuscleHeatMap(heat, Modifier.padding(vertical = 12.dp).height(200.dp).align(Alignment.CenterHorizontally), colors)
+            // For the eye only: the map says the order aloud, and "More" must stay the menu button's name alone.
+            Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) {
+                Text("Less", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(
+                    Modifier.padding(horizontal = 8.dp).weight(1f).height(8.dp).clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(colors.heat(0f), colors.heat(1f)))),
+                )
+                Text("More", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            VSpace(8.dp)
+            Text(
+                "Most: " + heat.keys.take(4).joinToString { it.label }, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 fun WorkoutDetailScreen(id: Long, nav: Nav) {
     val c = LocalContext.current.container
@@ -466,6 +516,7 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
                     }
                 }
             }
+            item { WorkoutMusclesCard(groups, exercises) }
             items(groups) { group ->
                 val e = exercises[group.first().exerciseId]
                 val tracking = e?.tracking ?: TrackingType.WEIGHT_REPS

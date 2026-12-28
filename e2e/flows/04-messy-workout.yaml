@@ -173,13 +173,17 @@ appId: ${APP_ID}
 - assertVisible:
     text: 'Overhead Press \(Barbell\)'
     below: 'Bench Press \(Barbell\)'
+- assertVisible: "Pause every rep"
+- assertVisible: "60 kg × 8"
+# The muscle map pushes the last exercises below the fold on a short screen.
+- scrollUntilVisible:
+    element: "100 kg × 5"
+    direction: DOWN
+    timeout: 30000
 - assertVisible:
     text: 'Squat \(Barbell\)'
     below: 'Overhead Press \(Barbell\)'
-- assertVisible: "Pause every rep"
-- assertVisible: "60 kg × 8"
 - assertVisible: "40 kg × 8"
-- assertVisible: "100 kg × 5"
 - assertNotVisible: "90 kg × 5"
 - assertNotVisible: 'Deadlift.*'
 # The superset survived the save.

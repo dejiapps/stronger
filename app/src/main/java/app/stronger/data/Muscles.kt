@@ -281,3 +281,22 @@ fun musclesFor(name: String, part: BodyPart): MuscleUse {
 }
 
 fun musclesFor(e: ExerciseEntity): MuscleUse = musclesFor(e.name, e.bodyPart)
+
+/**
+ * How hard each muscle was worked over a whole workout, from 0 to 1 with the most worked at 1 and
+ * coming first. [work] is each exercise's muscles with its number of working sets; a set counts in
+ * full for a main muscle and as half for a helping one. Of two muscles worked as much, the one
+ * that was more often a main muscle comes first. Muscles that did nothing are left out.
+ */
+fun muscleHeat(work: List<Pair<MuscleUse, Int>>): Map<Muscle, Float> {
+    val main = mutableMapOf<Muscle, Float>()
+    val load = mutableMapOf<Muscle, Float>()
+    for ((use, sets) in work) {
+        use.primary.forEach { main.merge(it, sets.toFloat(), Float::plus); load.merge(it, sets.toFloat(), Float::plus) }
+        (use.secondary - use.primary).forEach { load.merge(it, sets / 2f, Float::plus) }
+    }
+    val most = load.values.maxOrNull()?.takeIf { it > 0f } ?: return emptyMap()
+    return load.entries.filter { it.value > 0f }
+        .sortedWith(compareByDescending<Map.Entry<Muscle, Float>> { it.value }.thenByDescending { main[it.key] ?: 0f })
+        .associate { it.key to it.value / most }
+}

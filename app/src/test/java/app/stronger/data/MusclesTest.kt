@@ -33,4 +33,15 @@ class MusclesTest {
         assertEquals(setOf(Muscle.BICEPS, Muscle.TRICEPS), use.primary)
         assertTrue(musclesFor("Sauna", BodyPart.OTHER).isEmpty)
     }
+
+    @Test fun heatAddsUpSetsAcrossAWorkout() {
+        val press = MuscleUse(setOf(Muscle.CHEST), setOf(Muscle.TRICEPS))
+        val pushdown = MuscleUse(setOf(Muscle.TRICEPS))
+        val heat = muscleHeat(listOf(press to 4, pushdown to 1, MuscleUse(setOf(Muscle.CALVES)) to 0))
+        assertEquals(mapOf(Muscle.CHEST to 1f, Muscle.TRICEPS to 0.75f), heat)
+        assertTrue(muscleHeat(emptyList()).isEmpty())
+        // As much work each, but the biceps were a main muscle.
+        val pull = muscleHeat(listOf(MuscleUse(setOf(Muscle.LATS), setOf(Muscle.FOREARMS, Muscle.BICEPS)) to 2, MuscleUse(setOf(Muscle.BICEPS), setOf(Muscle.FOREARMS)) to 1))
+        assertEquals(listOf(Muscle.LATS, Muscle.BICEPS, Muscle.FOREARMS), pull.keys.toList())
+    }
 }
