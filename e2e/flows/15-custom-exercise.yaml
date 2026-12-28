@@ -24,10 +24,12 @@ appId: ${APP_ID}
     visible: "Body part and category filled in from the name"
     timeout: 20000
 - tapOn: "Save"
-# Saving opens the new exercise's page.
+# Saving opens the new exercise's page, with a guess at its muscles from "Fly" and Chest. (The
+# "Not done yet" note is below them, off the screen.)
 - extendedWaitUntil:
-    visible: "No history yet|Not done yet"
+    visible: "Muscles worked"
     timeout: 20000
+- assertVisible: "A guess from the name and body part"
 - assertVisible: "Cable Zebra Fly"
 - tapOn: "Back"
 
