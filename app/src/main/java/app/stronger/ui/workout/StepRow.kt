@@ -1,5 +1,6 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.menu
 import app.stronger.data.isWorking
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +84,7 @@ fun StepRow(
                 )
                 if (onPick != null) Icon(Icons.Filled.ArrowDropDown, "Change step", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (onPick != null) DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onPick != null) DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
                 active.forEachIndexed { i, s ->
                     DropdownMenuItem(
                         text = {

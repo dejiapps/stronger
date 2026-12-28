@@ -1,5 +1,6 @@
 package app.stronger.ui.profile
 
+import app.stronger.ui.theme.dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ internal fun UpdateDialog(updater: Updater) {
     val failed = (state as? UpdateState.Failed)?.takeIf { started }
 
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = updater::closePrompt,
         icon = { Icon(Icons.Outlined.SystemUpdate, null) },
         title = { Text("Stronger ${p.version} is out") },

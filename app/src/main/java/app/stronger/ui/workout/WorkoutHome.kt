@@ -1,5 +1,7 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.menu
+import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -336,6 +338,7 @@ fun rememberStartWorkout(nav: Nav): (Session) -> Unit {
     var pendingStart by remember { mutableStateOf<Session?>(null) }
     pendingStart?.let { s ->
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { pendingStart = null },
             title = { Text("Workout in progress") },
             text = { Text("You're already in the middle of \"${active?.name}\". Start a new one and throw that away?") },
@@ -385,6 +388,7 @@ fun rememberTemplateSheets(nav: Nav, exercises: Map<Long, ExerciseEntity>, start
     deleting?.let { t ->
         val inPrograms by produceState(0, t.id) { value = c.repo.programsUsing(t.id) }
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { deleting = null },
             title = { Text("Delete \"${t.name}\"?") },
             text = {
@@ -554,7 +558,7 @@ internal fun TemplateCard(
                 Text(t.name, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Template options") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; onEdit() })
                         DropdownMenuItem(text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, onClick = { menu = false; onDuplicate() })
                         DropdownMenuItem(

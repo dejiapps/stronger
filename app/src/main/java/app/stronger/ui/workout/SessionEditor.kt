@@ -1,5 +1,6 @@
 package app.stronger.ui.workout
 
+import app.stronger.ui.theme.dialog
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
@@ -805,6 +806,7 @@ fun SessionEditorScreen(
     }
     if (confirmDiscard) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmDiscard = false },
             title = { Text("Cancel workout?") },
             text = { Text("Everything you logged in this workout will be thrown away.") },
@@ -818,6 +820,7 @@ fun SessionEditorScreen(
     }
     if (confirmLeave) {
         AlertDialog(
+            containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmLeave = false },
             title = { Text("Discard changes?") },
             confirmButton = { TextButton(onClick = { confirmLeave = false; onClose() }) { Text("Discard") } },
@@ -830,6 +833,7 @@ fun SessionEditorScreen(
 @Composable
 private fun ReplaceForDialog(old: String, new: String, workout: String, onDismiss: () -> Unit, onSession: () -> Unit, onEveryTime: () -> Unit) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text("Replace for how long?") },
         text = { Text("Do $new instead of $old just this session, or every time you do ${workout.ifBlank { "this workout" }}?") },
@@ -849,6 +853,7 @@ private fun FinishDialog(session: Session, onDismiss: () -> Unit, onFinish: () -
     val undone = session.exercises.sumOf { ex -> ex.sets.count { !it.done } }
     val done = session.doneSetCount
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onDismiss,
         title = { Text(if (done == 0) "Nothing logged yet" else "Finish workout?") },
         text = {
@@ -877,6 +882,7 @@ private fun SuspectsDialog(
     onKeep: () -> Unit,
 ) {
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = onFix,
         title = { Text(if (suspects.size == 1) "Is this set right?" else "Are these sets right?") },
         text = {
@@ -968,6 +974,7 @@ private fun WorkoutTimes(session: Session, editor: LocalEditor) {
     // Times land on the workout's day.
     val day = Instant.ofEpochMilli(session.startedAt).atZone(zone)
     AlertDialog(
+        containerColor = MaterialTheme.colorScheme.dialog,
         onDismissRequest = { picking = null },
         title = { Text(if (start) "Started" else "Ended") },
         text = { TimePicker(state) },

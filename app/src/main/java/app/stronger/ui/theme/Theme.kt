@@ -126,10 +126,15 @@ private const val ON_CARD_STEP = 4.0
  * In the dark the phone's page colour and its low containers are a few tones apart, so cards barely
  * showed. The page takes the middle container colour and cards the brightest surface ([card]), twelve
  * tones up. The two highest containers, used for what sits on a card, move up to stay above it.
+ *
+ * Nothing is filled with the low container any more, so it holds the colour of what opens over the
+ * page: the phone's high container, between the page and a card. Bottom sheets take it by themselves,
+ * and dialogs and menus through [dialog] and [menu], so cards show on all three as they do on the page.
  */
 internal fun ColorScheme.withCardsThatStandOut(): ColorScheme = copy(
     background = surfaceContainer,
     surface = surfaceContainer,
+    surfaceContainerLow = surfaceContainerHigh,
     surfaceContainerHigh = surfaceBright.atTone(surfaceBright.tone() + ON_CARD_STEP),
     surfaceContainerHighest = surfaceBright.atTone(surfaceBright.tone() + 2 * ON_CARD_STEP),
 )
@@ -141,6 +146,12 @@ val ColorScheme.card get() = if (dark) surfaceBright else surfaceContainerLow
 
 /** The same for rows of a list and cards that were a step stronger in the light. */
 val ColorScheme.listCard get() = if (dark) surfaceBright else surfaceContainer
+
+/** What a dialog is filled with: Material's own colour in the light, a bottom sheet's in the dark. */
+val ColorScheme.dialog get() = if (dark) surfaceContainerLow else surfaceContainerHigh
+
+/** The same for a menu. */
+val ColorScheme.menu get() = if (dark) surfaceContainerLow else surfaceContainer
 
 /** Where the phone's dark colours come from. Tests swap it, since Robolectric only has an old, dark palette. */
 @VisibleForTesting internal var phoneDarkScheme: (Context) -> ColorScheme = ::dynamicDarkColorScheme

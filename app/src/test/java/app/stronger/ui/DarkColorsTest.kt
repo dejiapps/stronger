@@ -20,8 +20,12 @@ import app.stronger.data.SessionExercise
 import app.stronger.data.SessionSet
 import app.stronger.data.SetTimer
 import app.stronger.phonePalettes
+import app.stronger.ui.theme.card
+import app.stronger.ui.theme.dialog
+import app.stronger.ui.theme.menu
 import app.stronger.ui.theme.phoneDarkScheme
 import app.stronger.ui.theme.properlyDark
+import app.stronger.ui.theme.withCardsThatStandOut
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -79,6 +83,17 @@ class DarkColorsTest : AppUi() {
         assertEquals(purple.secondaryContainer, fixed.secondaryContainer)
         assertEquals(purple.primary, fixed.primary)
         assertEquals(purple.onPrimary, fixed.onPrimary)
+    }
+
+    @Test fun whatOpensOverThePageSitsBetweenThePageAndACard() {
+        phonePalettes.forEach { (name, palette) ->
+            val scheme = palette.properlyDark().withCardsThatStandOut()
+            listOf("sheet" to scheme.surfaceContainerLow, "dialog" to scheme.dialog, "menu" to scheme.menu).forEach { (what, fill) ->
+                assertEquals("$name: a $what has the phone's high container colour", palette.surfaceContainerHigh, fill)
+                assertTrue("$name: a $what is no lighter than the page", fill.luminance() > scheme.surface.luminance())
+                assertTrue("$name: a card wouldn't show on a $what", scheme.card.luminance() > fill.luminance())
+            }
+        }
     }
 
     @Test fun timerIsDarkInTheDefaultStyle() = timerIsDark("purple")
