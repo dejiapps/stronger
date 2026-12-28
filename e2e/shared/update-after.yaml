@@ -7,10 +7,12 @@ appId: ${APP_ID}
     visible: "Resume"
     timeout: 20000
 - tapOn: "Resume"
+# It opens on the exercise's page, with the set ticked before the update; the workout's name is on the overview.
 - extendedWaitUntil:
-    visible: "Mid-update"
+    visible: 'Mark (.* )?set.* not done'
     timeout: 20000
-- assertVisible: 'Mark (.* )?set.* not done'
+- tapOn: "Overview"
+- assertVisible: "Mid-update"
 - runFlow: finish-workout.yaml
 - runFlow: done.yaml
 - runFlow: start-empty.yaml

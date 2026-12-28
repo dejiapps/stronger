@@ -2,6 +2,15 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.19 (2026-12-27)
+
+- Live workout: each exercise is its own page, so swipe left and right between exercises. An Overview page lists them all
+- Ticking a set moves on by itself: to the next exercise when all sets are done, or to the next exercise of a superset after each set (Settings can turn this off)
+- In a superset, rest starts only once the round's sets are all done
+- Each exercise's page shows its last sessions underneath, newest first
+- A bar at the bottom enters and completes the next set, with steppers for weight and reps and a Comment button
+- The rest timer shows as a pill in the app bar, floats over other apps when Stronger is minimized, and buzzes at 3, 2 and 1 seconds before the rest ends
+
 ## 1.0.18 (2026-12-27)
 
 - Programs: build a program of weeks and days, with one of your templates on each day

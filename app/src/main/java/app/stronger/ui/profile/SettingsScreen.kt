@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SwipeRight
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Timer
@@ -241,6 +242,11 @@ private fun LazyListScope.workoutSettings(settings: AppSettings, update: Update,
         {
             Row1(Icons.Outlined.Speed, "Ask how hard each set was", "Reps left in the tank, after each working set", it) {
                 Switch(settings.trackEffort, { v -> update { s -> s.copy(trackEffort = v) } })
+            }
+        },
+        {
+            Row1(Icons.Outlined.SwipeRight, "Move to the next exercise", "By itself, once an exercise's sets are ticked; after every set in a superset", it) {
+                Switch(settings.autoAdvance, { v -> update { s -> s.copy(autoAdvance = v) } })
             }
         },
         {

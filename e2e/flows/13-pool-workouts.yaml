@@ -26,33 +26,40 @@ appId: ${APP_ID}
     timeout: 20000
 # Three exercises, no more and no fewer (one set each, so they all fit on screen).
 - assertVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 2
 - assertNotVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 3
 
 # --- Reshuffle: three again ---
 - tapOn: ".*Reshuffle"
 - assertVisible: "3 left in pool"
 - assertVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 2
 - assertNotVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 3
 
 # --- Swap one: still three, still three left ---
 - tapOn:
+    text: '.*, 0 of \d+ sets? done'
+    index: 0
+- extendedWaitUntil:
+    visible: '.* options'
+    timeout: 20000
+- tapOn:
     text: '.* options'
     index: 0
 - tapOn: "Swap for another from pool"
+- tapOn: "Overview"
 - assertVisible: "3 left in pool"
 - assertVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 2
 - assertNotVisible:
-    text: 'Complete .* set 1'
+    text: '.*, 0 of \d+ sets? done'
     index: 3
 
 # --- Draw another: four exercises, two left ---
@@ -64,11 +71,15 @@ appId: ${APP_ID}
 # --- Tick a set: no more Reshuffle ---
 - assertVisible: ".*Reshuffle"
 - tapOn:
+    text: '.*, 0 of \d+ sets? done'
+    index: 0
+- tapOn:
     text: 'Complete .* set 1'
     index: 0
 - extendedWaitUntil:
     visible: 'Mark .* set 1 not done'
     timeout: 15000
+- tapOn: "Overview"
 - assertNotVisible: ".*Reshuffle"
 - assertVisible: "2 left in pool"
 

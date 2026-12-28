@@ -37,6 +37,10 @@ appId: ${APP_ID}
       EXERCISE: 'Deadlift \(Barbell\)'
       SEARCH: "Deadlift (Barbel"
 # Delete Squat's second set, then take it back with Undo (04-messy-workout.sh keeps it up longer).
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Squat \(Barbell\)'
 - tapOn: 'Squat \(Barbell\) set 2 type, .*'
 - tapOn: "Delete set"
 - extendedWaitUntil:
@@ -48,6 +52,10 @@ appId: ${APP_ID}
     visible: 'Complete Squat \(Barbell\) set 2'
     timeout: 15000
 # Replace Deadlift with Overhead Press.
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Deadlift \(Barbell\)'
 - tapOn: 'Deadlift \(Barbell\) options'
 - tapOn: "Replace exercise"
 - extendedWaitUntil:
@@ -64,9 +72,17 @@ appId: ${APP_ID}
     timeout: 20000
 - assertNotVisible: 'Deadlift \(Barbell\) set 1 weight'
 # Move Squat down: the order is now Bench, Squat, Press.
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Squat \(Barbell\)'
 - tapOn: 'Squat \(Barbell\) options'
 - tapOn: "Move down"
 # Superset Bench with Press: Press moves up next to Bench, so the order is Bench, Press, Squat.
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Bench Press \(Barbell\)'
 - tapOn: 'Bench Press \(Barbell\) options'
 - tapOn: "Superset with…"
 - extendedWaitUntil:
@@ -85,17 +101,20 @@ appId: ${APP_ID}
 - inputText: "Pause every rep"
 - hideKeyboard
 # Type Squat's second set but never tick it. Before any rest starts: its toolbar covers the bottom.
-- scrollUntilVisible:
-    element: 'Squat \(Barbell\) set 2 weight'
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Squat \(Barbell\)'
 - tapOn: 'Squat \(Barbell\) set 2 weight'
 - inputText: 90
 - tapOn: 'Squat \(Barbell\) set 2 reps'
 - inputText: 5
 - hideKeyboard
 # The first superset member starts no rest.
-- scrollUntilVisible:
-    element: 'Bench Press \(Barbell\) set 1 weight'
-    direction: UP
+- runFlow:
+    file: ../shared/go-to-exercise.yaml
+    env:
+      EXERCISE: 'Bench Press \(Barbell\)'
 - runFlow:
     file: ../shared/log-set.yaml
     env:
@@ -104,9 +123,10 @@ appId: ${APP_ID}
       WEIGHT: 60
       REPS: 8
 - assertNotVisible: "Resting, .*"
-# The last one does.
-- scrollUntilVisible:
-    element: 'Overhead Press \(Barbell\) set 1 weight'
+# Ticking it turned to the superset's other exercise by itself. The last one does start the rest.
+- extendedWaitUntil:
+    visible: 'Overhead Press \(Barbell\) set 1 weight'
+    timeout: 20000
 - runFlow:
     file: ../shared/log-set.yaml
     env:
@@ -117,9 +137,10 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Resting, .*"
     timeout: 15000
-# Squat last: only set 1.
-- scrollUntilVisible:
-    element: 'Squat \(Barbell\) set 1 weight'
+# The superset is done, so it turned to Squat by itself. Only set 1.
+- extendedWaitUntil:
+    visible: 'Squat \(Barbell\) set 1 weight'
+    timeout: 20000
 - runFlow:
     file: ../shared/log-set.yaml
     env:
@@ -128,9 +149,6 @@ appId: ${APP_ID}
       WEIGHT: 100
       REPS: 5
 # Finish: the unticked set is left out.
-- scrollUntilVisible:
-    element: "Finish"
-    direction: UP
 - tapOn: "Finish"
 - extendedWaitUntil:
     visible: 'Finish workout\?'

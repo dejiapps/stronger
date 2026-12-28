@@ -230,8 +230,7 @@ class ActiveWorkout(context: Context, private val repo: Repository, private val 
         if (set.applyHint(hint).isBlank) return
         val now = System.currentTimeMillis()
         update { it.resumed(now).updateSet(ex.key, set.key) { x -> x.applyHint(hint).copy(done = true, doneAt = now) } }
-        val lastOfGroup = ex.supersetId == null || s.exercises.last { it.supersetId == ex.supersetId }.key == ex.key
-        if (lastOfGroup) scope.launch { startRest(restSecondsFor(ex)) }
+        if (_session.value?.restsAfter(ex.key) != false) scope.launch { startRest(restSecondsFor(ex)) }
     }
 
     /**

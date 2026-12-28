@@ -57,17 +57,17 @@ class MilesUiTest : AppUi() {
             load()
             tap("Cardio")
             shot("km")
-            assertEquals("last time and the best, in km", 2, shown("5 km"))
+            assertEquals("last time, the best and the history underneath, in km", 3, shown("5 km"))
 
             await { c.settings.update { it.copy(distanceUnit = DistanceUnit.MI) } }
             settle()
-            assertEquals("both in miles", 2, shown("3.11 mi"))
+            assertEquals("all in miles", 3, shown("3.11 mi"))
             assertEquals(0, shown("5 km"))
 
             compose.onAllNodes(hasSetTextAction() and hasContentDescription("distance", substring = true))[0].performTextReplacement("2")
             settle()
             assertEquals("two miles are saved as km", 3.218688, c.active.session.value!!.exercises.single().sets.single().distanceKm!!, 1e-6)
-            assertEquals("and still read 2", 1, compose.onAllNodes(hasSetTextAction() and hasText("2")).fetchSemanticsNodes().size)
+            assertEquals("and still read 2, in the row and in the bar at the bottom", 2, compose.onAllNodes(hasSetTextAction() and hasText("2")).fetchSemanticsNodes().size)
             shot("mi")
         } finally {
             await { c.settings.update { it.copy(distanceUnit = DistanceUnit.KM) } }
