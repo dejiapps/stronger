@@ -57,12 +57,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -162,6 +156,8 @@ import app.stronger.data.estimatedEnd
 import app.stronger.data.isPaused
 import app.stronger.data.pausedSince
 import app.stronger.data.replaceExercise
+import app.stronger.data.templateSlot
+import app.stronger.data.replaceExerciseForGood
 import app.stronger.data.loadUnit
 import app.stronger.data.of
 import app.stronger.data.tracksEffort
@@ -334,7 +330,6 @@ fun SessionEditorRoute(mode: EditorMode, nav: Nav) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SessionEditorScreen(
     mode: EditorMode,
@@ -370,6 +365,8 @@ fun SessionEditorScreen(
     var deletingSection by rememberSaveable { mutableStateOf<Long?>(null) }
     val sectionsEditable = mode is EditorMode.Template && session.canHaveSections
     var replacing by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The exercise being replaced and the one picked for it, while asking for how long.
+    var replaceFor by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
     var timerSheet by rememberSaveable { mutableStateOf(false) }
     var restSheet by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
@@ -429,18 +426,6 @@ fun SessionEditorScreen(
             onEnd = { reordering?.takeIf { it.dragged.key == ex.key }?.let(finishDrag) },
         )
     }
-    val toggleSet = { ex: SessionExercise, st: Long ->
-        val set = ex.sets.firstOrNull { it.key == st }
-        // Live workouts complete sets through ActiveWorkout for hints, records and rest.
-        if (live) c.active.toggleSet(ex.key, st)
-        else store.update { it.updateSet(ex.key, st) { x -> x.copy(done = !x.done) } }
-        // Ask how hard a working set was right after ticking it.
-        effortKey = when {
-            set == null || set.done -> effortKey.takeIf { it != st }
-            live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(exercises[ex.exerciseId]) -> st
-            else -> effortKey
-        }
-    }
     // An exercise's card: in the list for templates and past workouts, on its own page in a live workout.
     val exerciseCard: @Composable (SessionExercise, Modifier, Reorder?) -> Unit = { ex, modifier, reorder ->
         val info = exercises[ex.exerciseId]
@@ -459,7 +444,18 @@ fun SessionEditorScreen(
             exerciseNames = exercises,
             onReplace = { replacing = ex.key },
             onOpenExercise = { onOpenExercise(ex.exerciseId) },
-            onToggleSet = { _, st -> toggleSet(ex, st) },
+            onToggleSet = { e, st ->
+                val set = ex.sets.firstOrNull { it.key == st }
+                // Live workouts complete sets through ActiveWorkout for hints, records and rest.
+                if (live) c.active.toggleSet(e, st)
+                else store.update { it.updateSet(e, st) { x -> x.copy(done = !x.done) } }
+                // Ask how hard a working set was right after ticking it.
+                effortKey = when {
+                    set == null || set.done -> effortKey.takeIf { it != st }
+                    live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(info) -> st
+                    else -> effortKey
+                }
+            },
             modifier = modifier,
             reorder = reorder,
             onTimeSet = { e, st ->
@@ -583,16 +579,7 @@ fun SessionEditorScreen(
         // Behind the timer's full screen, screen readers shouldn't find any of this.
         modifier = Modifier.imePadding().then(if (timerFocus) Modifier.clearAndSetSemantics {} else Modifier),
     ) { padding ->
-        // The bar for the exercise page being shown. It steps aside for the keyboard when that's typing into the page.
-        val barFor = if (live) session.exercises.getOrNull(pager.targetPage - 1) else null
-        var barFocused by remember { mutableStateOf(false) }
-        // Read on its own line: inside the && below it would only sometimes be called, which rebuilt everything under it.
-        val keyboardUp = WindowInsets.isImeVisible
-        val showBar = barFor != null && (barFocused || !keyboardUp)
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).onGloballyPositioned { areaTop = it.positionInRoot().y }) {
-            // The page ends where the bar starts, so nothing on it can sit behind the bar.
-            Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
             if (live) WorkoutPager(
                 session, pager, exercises, settings,
                 overviewTop = {
@@ -671,7 +658,7 @@ fun SessionEditorScreen(
             }
             // The snackbar sits above whichever toolbar is up.
             Column(
-                Modifier.align(Alignment.BottomCenter).then(if (showBar) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 16.dp),
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             SnackbarHost(snackbar)
@@ -703,20 +690,6 @@ fun SessionEditorScreen(
                             title = (ex?.let { exercises[it.exerciseId]?.name } ?: "Set") + if (setNumber > 0) " · set $setNumber" else "",
                         )
                     }
-                }
-            }
-            }
-            }
-            // Holds the last exercise while sliding away.
-            var shownBar by remember { mutableStateOf(barFor) }
-            barFor?.let { shownBar = it }
-            AnimatedVisibility(showBar, enter = expandVertically(), exit = shrinkVertically()) {
-                (barFor ?: shownBar)?.let { ex ->
-                    EntryBar(
-                        ex, exercises[ex.exerciseId], previous.of(ex), ex.loadUnit(settings.unit), store,
-                        onComplete = { st -> toggleSet(ex, st) },
-                        modifier = Modifier.onFocusChanged { barFocused = it.hasFocus },
-                    )
                 }
             }
             }
@@ -784,8 +757,33 @@ fun SessionEditorScreen(
     replacing?.let { key ->
         ExercisePickerDialog(multi = false, title = "Replace exercise", onDismiss = { replacing = null }) { ids ->
             replacing = null
-            ids.firstOrNull()?.let { id -> store.update { it.replaceExercise(key, id) } }
+            ids.firstOrNull()?.let { id ->
+                // A workout from a template can keep the new exercise: asked when the old one has a place in the template.
+                val templateId = session.templateId
+                val slot = if (live && session.pool == null) session.templateSlot(key) else null
+                if (templateId == null || slot == null || slot.first == id) store.update { it.replaceExercise(key, id) }
+                else scope.launch {
+                    if (c.repo.templateHasExercise(templateId, slot.first)) replaceFor = key to id
+                    else store.update { it.replaceExercise(key, id) }
+                }
+            }
         }
+    }
+    replaceFor?.let { (key, id) ->
+        val old = session.exercises.firstOrNull { it.key == key }
+        val templateId = session.templateId
+        val slot = session.templateSlot(key)
+        if (old == null || templateId == null || slot == null) replaceFor = null
+        else ReplaceForDialog(
+            old = exercises[old.exerciseId]?.name ?: "this exercise", new = exercises[id]?.name ?: "the new exercise", workout = session.name,
+            onDismiss = { replaceFor = null },
+            onSession = { replaceFor = null; store.update { it.replaceExercise(key, id) } },
+            onEveryTime = {
+                replaceFor = null
+                store.update { it.replaceExerciseForGood(key, id) }
+                scope.launch { withContext(NonCancellable) { c.repo.swapTemplateExercise(templateId, slot.first, slot.second, id) } }
+            },
+        )
     }
     if (restSheet) RestSheet(session, onDismiss = { restSheet = false })
     if (timerSheet) {
@@ -826,6 +824,23 @@ fun SessionEditorScreen(
             dismissButton = { TextButton(onClick = { confirmLeave = false; scope.launch { onSave() } }) { Text("Save") } },
         )
     }
+}
+
+/** Asks whether the exercise replaced in a workout started from a template is for today or for the template too. */
+@Composable
+private fun ReplaceForDialog(old: String, new: String, workout: String, onDismiss: () -> Unit, onSession: () -> Unit, onEveryTime: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Replace for how long?") },
+        text = { Text("Do $new instead of $old just this session, or every time you do ${workout.ifBlank { "this workout" }}?") },
+        confirmButton = { TextButton(onClick = onEveryTime) { Text("Every time") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onSession) { Text("Just this session") }
+            }
+        },
+    )
 }
 
 /** Asks before saving a live workout, saying how many unticked sets will be left out. */

@@ -200,6 +200,11 @@ data class SessionExercise(
      * its plate numbers belong to.
      */
     val machineId: Long? = null,
+    /**
+     * The exercise this was in the template the workout started from, once it's been replaced for
+     * this session only, so replacing it again "every time" still finds its place in the template.
+     */
+    val swappedFrom: Long? = null,
 )
 
 @Serializable
