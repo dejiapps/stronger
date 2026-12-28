@@ -3,10 +3,8 @@
 import type { Exercise, Machine, SetType, Tracking, Workout, WorkoutSet } from './api';
 import { formatClock, formatWeight, groupByExercise, inputsOf, instantOf, LB_PER_KG, type Unit } from './format';
 
-/** A set as typed. Fields the exercise doesn't track stay as they were. */
-export interface DraftSet {
-  /** The stored set this row edits; none for a row added here. */
-  src?: WorkoutSet;
+/** What a set's row holds, as typed. */
+export interface SetFields {
   type: SetType;
   /** kg or lbs as in settings, or plates on a machine. */
   load: string;
@@ -15,6 +13,12 @@ export interface DraftSet {
   time: string;
   /** km. */
   distance: string;
+}
+
+/** A workout's set as typed. Fields the exercise doesn't track stay as they were. */
+export interface DraftSet extends SetFields {
+  /** The stored set this row edits; none for a row added here. */
+  src?: WorkoutSet;
 }
 
 export interface DraftGroup {
@@ -91,10 +95,11 @@ export const nextSet = (g: DraftGroup): DraftSet => {
   return last ? { ...last, src: undefined, type: last.type === 'WARMUP' ? 'WARMUP' : 'NORMAL' } : emptySet();
 };
 
-class Invalid extends Error {}
+/** What's wrong with what was typed, in words for the person. */
+export class Invalid extends Error {}
 
 /** A number typed in a field: null when empty. Takes a decimal comma. */
-function number(value: string, what: string, whole = false): number | null {
+export function number(value: string, what: string, whole = false): number | null {
   const v = value.trim().replace(',', '.');
   if (!v) return null;
   const n = Number(v);

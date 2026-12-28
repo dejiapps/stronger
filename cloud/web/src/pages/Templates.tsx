@@ -1,6 +1,7 @@
 import { Fragment } from 'preact';
 import type { Template, TemplateExercise } from '../api';
 import { relativeDay, SET_SHORT } from '../format';
+import { Icon } from '../icons';
 import { Async, Link, TopBar, useApp, useLoad } from '../ui';
 
 function parse(t: Template): TemplateExercise[] {
@@ -8,11 +9,11 @@ function parse(t: Template): TemplateExercise[] {
 }
 
 export function Templates() {
-  const { exercises } = useApp();
+  const { exercises, canEdit } = useApp();
   const l = useLoad<{ templates: Template[] }>('/templates');
   return (
     <>
-      <TopBar title="Templates" />
+      <TopBar title="Templates" actions={canEdit && <Link class="btn tonal" href="/templates/new"><Icon name="add" size={18} />New template</Link>} />
       <Async l={l}>
         {({ templates }) => templates.length === 0 ? <div class="empty body-l">No templates synced yet.</div> : (
           <div class="grid two">
@@ -22,7 +23,10 @@ export function Templates() {
                 <div class="card" key={t.id}>
                   <div class="row between" style="align-items:flex-start">
                     <div class="title-m">{t.name}</div>
-                    <span class="body-s muted">{t.last_used_at ? `Used ${relativeDay(t.last_used_at).toLowerCase()}` : 'Never used'}</span>
+                    <span class="row" style="gap:4px">
+                      <span class="body-s muted">{t.last_used_at ? `Used ${relativeDay(t.last_used_at).toLowerCase()}` : 'Never used'}</span>
+                      {canEdit && <Link class="icon-btn" href={`/templates/${t.id}/edit`} aria-label={`Edit ${t.name}`}><Icon name="edit" size={20} /></Link>}
+                    </span>
                   </div>
                   {t.notes && <p class="body-m muted" style="margin:4px 0 0;white-space:pre-wrap">{t.notes}</p>}
                   <table class="sets body-m" style="margin-top:12px">

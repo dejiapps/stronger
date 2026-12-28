@@ -470,3 +470,34 @@ describe('plates on a machine', () => {
     expect((await edit({ upserts: { templates: [{ name: 'T', exercises: [{ exerciseId: 1, machineId: 2 }] }] } })).body.error).toContain('machines 2');
   });
 });
+
+describe('deleting a template', () => {
+  const weeks = (ids: number[][]) => JSON.stringify(ids.map((w, i) => ({ days: w.map((templateId, d) => ({ key: i * 10 + d, templateId })) })));
+  const template = (id: number) => ({ id, name: `T ${id}`, notes: '', exercises: '[]', created_at: 1, last_used_at: null, position: 0, is_pool: 0, pool_draw: null });
+  const program = (id: number, w: number[][]) => ({ id, name: `P ${id}`, notes: '', weeks: weeks(w), created_at: 1, is_current: 0, next_day_key: null });
+
+  beforeEach(async () => {
+    await sync({ upserts: { templates: [template(1), template(2)], programs: [program(1, [[1, 2], [1]]), program(2, [[2]])] } });
+  });
+
+  it('takes it out of the programs that have it as a day, and undo puts both back', async () => {
+    const res = await edit({ deletes: { templates: [1] } });
+    expect(res.status).toBe(200);
+    expect(res.body.changes.map((c: any) => [c.table, c.id, c.action])).toEqual([['templates', 1, 'delete'], ['programs', 1, 'change']]);
+    expect(JSON.parse(one('SELECT weeks FROM programs WHERE id = 1').weeks)).toEqual([{ days: [{ key: 1, templateId: 2 }] }, { days: [] }]);
+    expect(one('SELECT weeks FROM programs WHERE id = 2').weeks).toBe(weeks([[2]]));
+    // The phone hears about the program too.
+    expect((await pull()).changes.programs.map((c: any) => c.id)).toEqual([1]);
+
+    const undone = await postTo('/api/undo', { edit_id: res.body.edit_id }, 'edit');
+    expect(undone.status).toBe(200);
+    expect(one('SELECT weeks FROM programs WHERE id = 1').weeks).toBe(weeks([[1, 2], [1]]));
+    expect(one('SELECT COUNT(*) AS n FROM templates').n).toBe(2);
+  });
+
+  it('still refuses a program changed in the same edit to keep the template as a day', async () => {
+    const res = await edit({ deletes: { templates: [1] }, upserts: { programs: [{ id: 2, weeks: [{ days: [{ key: 1, templateId: 1 }] }] }] } });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain("templates 1 doesn't exist");
+  });
+});

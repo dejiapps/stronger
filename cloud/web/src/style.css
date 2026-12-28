@@ -115,6 +115,7 @@ button { font: inherit; color: inherit; }
 }
 .icon-btn::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity 150ms; }
 .icon-btn:hover::before { opacity: 0.08; }
+.icon-btn:disabled { opacity: 0.38; cursor: default; }
 .icon-btn.tonal { background: var(--md-sys-color-surface-container-highest); }
 
 /* Connected button group (Expressive segmented buttons) */

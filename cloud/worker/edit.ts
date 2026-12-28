@@ -1,12 +1,14 @@
 /**
  * Changing data from the cloud (Claude, through .claude/skills/stronger-data, and the web app's
- * workout form in web/src/workoutEdit.ts), and handing those changes to the phone.
+ * forms in web/src/workoutEdit.ts and templateEdit.ts), and handing those changes to the phone.
  *
  * - POST /api/edit adds, changes and deletes rows of the editable tables, logs the edit and gives
  *   each row a cloud version newer than anything stored, so it wins over older phone copies.
  * - GET /api/changes?since=REV lists cloud changes after REV; the phone applies them before it
  *   pushes its own.
  * - POST /api/undo puts back the rows an edit changed. GET /api/edits lists recent edits.
+ *
+ * Deleting a workout takes its sets with it, and deleting a template takes its days out of programs.
  *
  * Rows added here get negative ids: the phone's ids count up from 1, so the two never collide.
  */
@@ -300,7 +302,10 @@ async function plan(db: D1Database, body: EditRequest, now: number): Promise<Cha
       ...EDITABLE.map((t) =>
         db.prepare(`SELECT MIN(MIN(COALESCE((SELECT MIN(id) FROM ${t}), 0), COALESCE((SELECT MIN(row_id) FROM row_versions WHERE tbl = '${t}'), 0)), 0) AS low`),
       ),
+      // Last: a deleted template leaves the programs that have it as a day. (No rows when no template goes.)
+      db.prepare(`SELECT * FROM programs WHERE ?1 != '[]'`).bind(JSON.stringify(deletes.templates ?? [])),
   ]);
+  const programs = (extra[extra.length - 1].results as Row[]).map((r) => tidy('programs', r));
   const setsOfDeleted = (extra[0].results as Row[]).map((r) => tidy('sets', r));
   const used: Record<string, number[]> = Object.fromEntries(Object.keys(IN_USE).map((t, i) => [t, (extra[1 + i].results as { id: number }[]).map((r) => r.id)]));
   const nextId: Record<string, number> = Object.fromEntries(EDITABLE.map((t, i) => [t, (extra[4 + i].results[0] as { low: number }).low - 1]));
@@ -375,6 +380,18 @@ async function plan(db: D1Database, body: EditRequest, now: number): Promise<Cha
       touched.add(key(t, id));
       changes.push({ table: t, id, before: before!, after: null });
     }
+  }
+
+  // A deleted template's days go with it, as on the phone (Repository.deleteTemplate). A program this
+  // edit changes itself is left to the check below, which refuses a day that names the template.
+  const goneTemplates = new Set(deletes.templates ?? []);
+  for (const before of goneTemplates.size ? programs : []) {
+    if (touched.has(key('programs', before.id))) continue;
+    const weeks = templateList(before.weeks);
+    if (!weeks?.every((w) => isObject(w) && Array.isArray(w.days))) continue;
+    const kept = (weeks as { days: unknown[] }[]).map((w) => ({ ...w, days: w.days.filter((d) => !(isObject(d) && goneTemplates.has(d.templateId as number))) }));
+    const after = { ...before, weeks: JSON.stringify(kept) };
+    if (after.weeks !== JSON.stringify(weeks)) changes.push({ table: 'programs', id: before.id, before, after });
   }
 
   // References: resolve names, then check every target exists after this edit.
