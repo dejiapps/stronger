@@ -352,7 +352,8 @@ fun ExerciseBlock(
                 }
                 .padding(start = if (superset) 10.dp else 0.dp)
         ) {
-            Column(Modifier.padding(8.dp).animateContentSize()) {
+            Column(Modifier.padding(8.dp).padding(vertical = 4.dp)
+                .animateContentSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
