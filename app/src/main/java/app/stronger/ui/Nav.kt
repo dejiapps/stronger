@@ -3,7 +3,21 @@ package app.stronger.ui
 import androidx.compose.runtime.State
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -209,10 +223,12 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                 controller,
                 startDestination = WorkoutTab,
                 modifier = Modifier.bottomBlur(blurHeight, rememberBlurEnabled()),
-                enterTransition = { fadeIn() + scaleIn(initialScale = 0.96f) },
-                exitTransition = { fadeOut() },
-                popEnterTransition = { fadeIn() },
-                popExitTransition = { fadeOut() },
+                // A page arrives from the right over the screen below, which stays put. Going back (the
+                // back gesture drives the same animation) it shrinks into a card, then slides off to the right.
+                enterTransition = { if (targetState.isTab) fadeIn() + scaleIn(initialScale = 0.96f) else slideInHorizontally { it } + scaleIn(tween(delayMillis = SLIDE_DELAY), initialScale = PAGE_SHRINK) },
+                exitTransition = { if (targetState.isTab) fadeOut() else fadeOut(targetAlpha = 1f) },
+                popEnterTransition = { if (initialState.isTab) fadeIn() else EnterTransition.None },
+                popExitTransition = { if (initialState.isTab) fadeOut() else scaleOut(targetScale = PAGE_SHRINK) + slideOutHorizontally(tween(delayMillis = SLIDE_DELAY)) { it } },
             ) {
                 composable<ProfileTab> { ProfileScreen(nav) }
                 composable<HistoryTab> { HistoryScreen(nav) }
@@ -220,7 +236,7 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                 composable<ExercisesTab> { ExercisesScreen(nav) }
                 composable<LiveWorkout>(
                     enterTransition = { slideInVertically { it / 3 } + fadeIn() },
-                    popExitTransition = { slideOutVertically { it / 3 } + fadeOut() },
+                    popExitTransition = { scaleOut(targetScale = 0.95f) + slideOutVertically(tween(delayMillis = SLIDE_DELAY)) { it } },
                 ) { Page { SessionEditorRoute(EditorMode.Live, nav) } }
                 composable<TemplateEditor> { Page { SessionEditorRoute(EditorMode.Template(it.toRoute<TemplateEditor>().id), nav) } }
                 composable<TemplatesRoute> { Page { TemplatesScreen(nav) } }
@@ -240,13 +256,34 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
     }
 }
 
-/** A screen that isn't a tab: it stops at the system's navigation bar, and has no toolbar to clear. */
+/** How small a page gets before it slides away, and how long it shrinks before the slide starts. */
+private const val PAGE_SHRINK = 0.85f
+private const val SLIDE_DELAY = 150
+
+private val NavBackStackEntry.isTab get() = tabs.any { destination.hasRoute(it.route::class) }
+
+/**
+ * A screen that isn't a tab: it stops at the system's navigation bar, and has no toolbar to clear.
+ * While it arrives or leaves it's a card, with the screen's own corners and a shadow, over the screen below.
+ */
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+private fun AnimatedContentScope.Page(content: @Composable () -> Unit) {
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val moving = transition.currentState != transition.targetState || transition.isSeeking
+    val card = if (moving) {
+        val shape = RoundedCornerShape(screenCornerRadius())
+        Modifier.shadow(8.dp, shape).clip(shape)
+    } else Modifier
     CompositionLocalProvider(LocalBottomBarInset provides 0.dp) {
-        Box(Modifier.padding(bottom = navBar)) { content() }
+        Box(card.background(MaterialTheme.colorScheme.background).padding(bottom = navBar)) { content() }
     }
+}
+
+/** The radius of the display's rounded corners, or a guess where the system doesn't say. */
+@Composable
+private fun screenCornerRadius() = with(LocalDensity.current) {
+    val px = LocalView.current.rootWindowInsets?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_LEFT)?.radius
+    px?.takeIf { it > 0 }?.toDp() ?: 28.dp
 }
 
 @Composable
