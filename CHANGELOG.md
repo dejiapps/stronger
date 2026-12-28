@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.22 (2026-12-28)
+
+- Going back from a page, by the back button or the back gesture, shrinks it into a card and then slides it off to the right, following your finger. Pages arrive from the right to match
+
 ## 1.0.21 (2026-12-28)
 
 - Every exercise's page shows the muscles it works on a front and back body map, with main muscles in a stronger shade than the ones that help. It works offline, and for your own exercises it's a guess from the name and body part
