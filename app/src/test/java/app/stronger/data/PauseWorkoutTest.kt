@@ -108,6 +108,11 @@ class PauseWorkoutTest {
         assertFalse(s.isPaused)
         assertNotNull(s.exercises[0].sets[0].doneAt)
         assertEquals(10.0, s.elapsedMillis(System.currentTimeMillis()) / min.toDouble(), 0.5)
+        // The tick starts its rest on another thread, and a rest starting carries a paused workout on:
+        // wait for it, or it can land after the pause below and undo it.
+        val waitUntil = System.currentTimeMillis() + 5_000
+        while (active.session.value!!.restEndsAt == null && System.currentTimeMillis() < waitUntil) Thread.sleep(10)
+        assertNotNull("the rest started", active.session.value!!.restEndsAt)
         active.pause()
         assertTrue(active.session.value!!.isPaused)
         active.resume()
