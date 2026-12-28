@@ -101,13 +101,14 @@ app/src/main/java/app/stronger/
 cloud/
   migrations/  D1 schema: a mirror of the Room tables in snake_case, plus meta (unit, weekly goal, wallpaper colour, timezone)
   worker/      POST /api/sync (phone writes), POST /api/edit and /api/undo (cloud edits), GET /api/changes (cloud edits the phone
-               hasn't pulled), GET /api/* (reads; /api/export is every table at once), bearer-token auth
+               hasn't pulled), GET /api/* (reads; /api/export is every table at once), bearer-token auth;
+               POST /mcp, a connector for the Claude apps (docs/claude-connector.md)
   web/         Preact + Vite web app, Material 3 with the phone's wallpaper colour
 ```
 
 First time, in your own Cloudflare account: follow [docs/cloud-setup.md](docs/cloud-setup.md).
 
-Three secrets: `SYNC_TOKEN` (the phone; reads and writes), `EDIT_TOKEN` (the stronger-data skill; reads, plus `/api/edit` and `/api/undo`, never `/api/sync`) and `READ_TOKEN` (the web app and anything else; read-only). Keep all three in `cloud/.secrets`.
+Three secrets: `SYNC_TOKEN` (the phone; reads and writes), `EDIT_TOKEN` (the stronger-data skill; reads, plus `/api/edit` and `/api/undo`, never `/api/sync`) and `READ_TOKEN` (the web app and anything else; read-only). Keep all three in `cloud/.secrets`. An optional fourth, `MCP_TOKEN`, lets the Claude apps read and edit through `/mcp` as a custom connector: [docs/claude-connector.md](docs/claude-connector.md).
 
 ```bash
 cd cloud

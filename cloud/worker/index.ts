@@ -4,11 +4,13 @@
  * the web app's static files.
  *
  * Three secrets: SYNC_TOKEN can sync and read, EDIT_TOKEN can change data through /api/edit (see
- * edit.ts) and read, READ_TOKEN can only read. Sync is two-way: the phone pulls cloud edits from
+ * edit.ts) and read, READ_TOKEN can only read. A fourth, MCP_TOKEN, opens POST /mcp (mcp.ts), which
+ * lets the Claude apps read and edit as a connector; it opens nothing under /api. Sync is two-way: the phone pulls cloud edits from
  * /api/changes before it pushes, and for each row the newest change wins.
  */
 
 import { changes, edit, edits, undo } from './edit';
+import { mcp } from './mcp';
 import { BUMP_REV, CURRENT_REV, OPTIONAL, REQUIRED, TABLES, columnsOf, isEditable, json, upsertSql, type Row } from './shared';
 
 export { TABLES };
@@ -20,7 +22,12 @@ interface Env {
   READ_TOKEN: string;
   /** Can read and change data through /api/edit, but can't sync. Optional: without it, only SYNC_TOKEN edits. */
   EDIT_TOKEN?: string;
+  /** Opens /mcp, for reading and editing. Optional: without it (or with one too short to be random) /mcp turns everyone away. */
+  MCP_TOKEN?: string;
 }
+
+/** A shorter MCP_TOKEN is refused: it's the only thing between the internet and the data. */
+const MIN_MCP_TOKEN = 32;
 
 /** Rows per statement at most; statements are also capped by size (below). */
 const ROWS_PER_STATEMENT = 400;
@@ -345,8 +352,10 @@ async function sameSecret(a: string, b: string | undefined): Promise<boolean> {
 }
 
 /** "write" for the sync token, "edit" for the edit token, "read" for the read token, null otherwise. */
+const bearer = (request: Request) => request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+
 async function scopeOf(request: Request, env: Env): Promise<'write' | 'edit' | 'read' | null> {
-  const token = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  const token = bearer(request);
   if (!token) return null;
   if (await sameSecret(token, env.SYNC_TOKEN)) return 'write';
   if (await sameSecret(token, env.EDIT_TOKEN)) return 'edit';
@@ -357,6 +366,14 @@ async function scopeOf(request: Request, env: Env): Promise<'write' | 'edit' | '
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/mcp') {
+      const token = bearer(request);
+      const allowed = !!token && (env.MCP_TOKEN?.length ?? 0) >= MIN_MCP_TOKEN && (await sameSecret(token, env.MCP_TOKEN));
+      if (!allowed) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { 'content-type': 'application/json', 'www-authenticate': 'Bearer' } });
+      return mcp(request, env.DB);
+    }
+    // Claude looks here for a sign-in server before it sends the token. There is none; the web app's page would only confuse it.
+    if (url.pathname.startsWith('/.well-known/')) return json({ error: 'not found' }, 404);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     const scope = await scopeOf(request, env);

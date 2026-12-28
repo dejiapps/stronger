@@ -1,4 +1,4 @@
-// Shared helpers for the cloud end-to-end tests (21 and 22): runs the real Worker locally with
+// Shared helpers for the cloud end-to-end tests (21 to 23): runs the real Worker locally with
 // made-up tokens and a throwaway local D1 database. Only --local: nothing here touches Cloudflare.
 // Never use `npm run migrate`, `npm run deploy` or --remote, and never read cloud/.secrets.
 import { spawn, spawnSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CLOUD_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const TOKENS = { sync: 'e2e-sync-token', edit: 'e2e-edit-token', read: 'e2e-read-token' };
+export const TOKENS = { sync: 'e2e-sync-token', edit: 'e2e-edit-token', read: 'e2e-read-token', mcp: 'e2e-connector-token-0123456789abcdef' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -47,7 +47,7 @@ export async function startWorker(port) {
 
   // detached: the child leads its own process group, so killing -pid also takes workerd down.
   const child = spawn('npx', ['--no-install', 'wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(port), '--persist-to', state,
-    '--var', `SYNC_TOKEN:${TOKENS.sync}`, '--var', `EDIT_TOKEN:${TOKENS.edit}`, '--var', `READ_TOKEN:${TOKENS.read}`],
+    '--var', `SYNC_TOKEN:${TOKENS.sync}`, '--var', `EDIT_TOKEN:${TOKENS.edit}`, '--var', `READ_TOKEN:${TOKENS.read}`, '--var', `MCP_TOKEN:${TOKENS.mcp}`],
     { cwd: CLOUD_DIR, env, detached: true, stdio: ['ignore', logFd, logFd] });
   let stopped = false;
   const killSync = () => {
