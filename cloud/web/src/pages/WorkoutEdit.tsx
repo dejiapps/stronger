@@ -3,14 +3,14 @@ import { send, Unauthorized, type EditResult, type Exercise, type SetType } from
 import { BODY_PARTS, EQUIPMENT, unitLabel } from '../format';
 import { Icon } from '../icons';
 import { ErrorCard, navigate, useApp } from '../ui';
-import { deleteEdit, draftOf, emptySet, newDraft, nextSet, toEdit, type Draft, type DraftGroup, type DraftSet, type Stored } from '../workoutEdit';
+import { deleteEdit, draftOf, emptySet, newDraft, nextSet, toEdit, type Draft, type DraftGroup, type SetFields, type Stored } from '../workoutEdit';
 
 const TYPES: [SetType, string][] = [['NORMAL', 'Normal'], ['WARMUP', 'Warm-up'], ['DROP', 'Drop set'], ['FAILURE', 'To failure']];
 
-const value = (e: Event) => (e.target as HTMLInputElement).value;
+export const value = (e: Event) => (e.target as HTMLInputElement).value;
 
 /** Pick an exercise to add. Archived ones are left out, as in the app. */
-function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (e: Exercise) => void }) {
+export function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (e: Exercise) => void }) {
   const { exercises } = useApp();
   const ref = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState('');
@@ -45,8 +45,8 @@ function ExercisePicker({ open, onClose, onPick }: { open: boolean; onClose: () 
   );
 }
 
-function SetRow({ set, n, name, tracking, loadLabel, onChange, onRemove }: {
-  set: DraftSet; n: number; name: string; tracking: string; loadLabel: string; onChange: (patch: Partial<DraftSet>) => void; onRemove: () => void;
+export function SetRow({ set, n, name, tracking, loadLabel, onChange, onRemove }: {
+  set: SetFields; n: number; name: string; tracking: string; loadLabel: string; onChange: (patch: Partial<SetFields>) => void; onRemove: () => void;
 }) {
   const label = (what: string) => `${name}, set ${n}: ${what}`;
   const field = (key: 'load' | 'reps' | 'time' | 'distance', what: string, unit: string, mode: 'decimal' | 'numeric' | 'text' = 'decimal') => (

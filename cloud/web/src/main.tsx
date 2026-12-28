@@ -14,6 +14,7 @@ import { ExercisePage } from './pages/Exercise';
 import { Body } from './pages/Body';
 import { Health } from './pages/Health';
 import { Templates } from './pages/Templates';
+import { TemplateEditor } from './pages/TemplateEdit';
 import './style.css';
 
 applyTheme(localStorage.getItem('seed') ?? DEFAULT_SEED);
@@ -30,7 +31,7 @@ const TABS: { href: string; label: string; icon: IconName; match: (p: string) =>
 /** Why a token the server accepted is still no good here: the phone's can replace the whole cloud copy, so it stays on the phone. */
 function refusal(scope?: string): string | null {
   if (scope === 'read' || scope === 'edit') return null;
-  return `${scope === 'write' ? "That is the phone's write token" : "That isn't a token for the web app"}. Use the read-only token here, or the edit token to change workouts too.`;
+  return `${scope === 'write' ? "That is the phone's write token" : "That isn't a token for the web app"}. Use the read-only token here, or the edit token to make changes too.`;
 }
 
 function Login({ onToken, notice }: { onToken: (t: string) => void; notice: string | null }) {
@@ -56,7 +57,7 @@ function Login({ onToken, notice }: { onToken: (t: string) => void; notice: stri
       <form class="card stack" onSubmit={submit}>
         <div class="primary"><Icon name="fitness" size={40} filled /></div>
         <h1 class="headline-m" style="margin:0">Stronger</h1>
-        <p class="body-l muted" style="margin:0">Your workouts and body measurements, synced from your phone. Enter your read-only token to look, or your edit token to change workouts too.</p>
+        <p class="body-l muted" style="margin:0">Your workouts and body measurements, synced from your phone. Enter your read-only token to look, or your edit token to make changes too.</p>
         <label class="field">
           <Icon name="settings" />
           <input type="password" placeholder="Access token" autocomplete="current-password" value={value} onInput={(e) => setValue((e.target as HTMLInputElement).value)} autofocus />
@@ -86,7 +87,7 @@ function SettingsDialog({ open, onClose, state }: { open: boolean; onClose: () =
           {synced ? `Last synced from your phone ${relativeDay(synced).toLowerCase()}, ${formatDate(synced)} at ${formatTime(synced)}.` : 'Nothing has synced from your phone yet.'}
         </div>
         <div class="body-m muted">
-          {state.canEdit ? 'Signed in with the edit token: you can change workouts here, and your phone picks the changes up when it next syncs.' : 'Signed in with the read-only token. Sign in with the edit token to change workouts.'}
+          {state.canEdit ? 'Signed in with the edit token: you can change workouts and templates here, and your phone picks the changes up when it next syncs.' : 'Signed in with the read-only token. Sign in with the edit token to change workouts and templates.'}
         </div>
         <div class="row between" style="margin-top:8px">
           <button class="btn text" onClick={state.signOut}><Icon name="logout" size={18} />Sign out</button>
@@ -176,6 +177,9 @@ function Shell({ token, onSignOut }: { token: string; onSignOut: (why?: string) 
   else if (path === '/body') page = <Body />;
   else if (path === '/health') page = <Health />;
   else if (path === '/templates') page = <Templates />;
+  else if (canEdit && path === '/templates/new') page = <TemplateEditor />;
+  else if (canEdit && (m = path.match(/^\/templates\/(-?\d+)\/edit$/))) page = <TemplateEditor id={Number(m[1])} />;
+  else if (canEdit == null && path.startsWith('/templates/')) page = <Loader />;
   else page = <div class="empty"><p class="title-l">Nothing here.</p><Link class="btn tonal" href="/">Go to overview</Link></div>;
 
   const nav = (cls: string) => TABS.map((t) => {

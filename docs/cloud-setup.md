@@ -43,7 +43,7 @@ In Cloudflare: **Workers & Pages** → **stronger-cloud** → **Settings** → *
 |---|---|---|
 | `SYNC_TOKEN` | the phone | read and sync everything |
 | `READ_TOKEN` | the web app | read only |
-| `EDIT_TOKEN` | Claude's stronger-data skill, and the web app when you want to change workouts there | read, and make edits that can be undone |
+| `EDIT_TOKEN` | Claude's stronger-data skill, and the web app when you want to change workouts and templates there | read, and make edits that can be undone |
 
 Later deploys keep them. To replace one, edit it in the same place.
 
@@ -52,7 +52,7 @@ Later deploys keep them. To replace one, edit it in the same place.
 The server's address is on the **stronger-cloud** page in Cloudflare (it's hidden from GitHub's logs, which are public).
 
 - **Phone**: Settings → Cloud sync, enter the address and `SYNC_TOKEN`, then Connect. The first sync uploads everything.
-- **Web app**: open the address in a browser and enter `READ_TOKEN` to look, or `EDIT_TOKEN` to also fix, add and delete past workouts (each change can be undone, and reaches the phone on its next sync). It turns the phone's token away.
+- **Web app**: open the address in a browser and enter `READ_TOKEN` to look, or `EDIT_TOKEN` to also change, add and delete past workouts and templates (each change can be undone, and reaches the phone on its next sync). It turns the phone's token away.
 - **stronger-data skill** (optional), on a computer: create `cloud/.secrets`, which git ignores:
 
   ```

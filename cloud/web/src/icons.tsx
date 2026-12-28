@@ -38,6 +38,10 @@ import editIcon from '@material-symbols/svg-400/rounded/edit.svg?raw';
 import editIconFill from '@material-symbols/svg-400/rounded/edit-fill.svg?raw';
 import undoIcon from '@material-symbols/svg-400/rounded/undo.svg?raw';
 import undoIconFill from '@material-symbols/svg-400/rounded/undo-fill.svg?raw';
+import upIcon from '@material-symbols/svg-400/rounded/arrow_upward.svg?raw';
+import upIconFill from '@material-symbols/svg-400/rounded/arrow_upward-fill.svg?raw';
+import downIcon from '@material-symbols/svg-400/rounded/arrow_downward.svg?raw';
+import downIconFill from '@material-symbols/svg-400/rounded/arrow_downward-fill.svg?raw';
 
 const icons = {
   home: [home, homeFill], calendar: [calendarMonth, calendarMonthFill], fitness: [fitnessCenter, fitnessCenterFill],
@@ -45,7 +49,7 @@ const icons = {
   logout: [logout, logoutFill], back: [arrowBack, arrowBackFill], search: [search, searchFill], trophy: [trophy, trophyFill],
   timer: [timer, timerFill], close: [close, closeFill], chevron: [chevronRight, chevronRightFill],
   health: [ecgHeart, ecgHeartFill], run: [directionsRun, directionsRunFill],
-  add: [addIcon, addIconFill], remove: [deleteIcon, deleteIconFill], edit: [editIcon, editIconFill], undo: [undoIcon, undoIconFill],
+  add: [addIcon, addIconFill], remove: [deleteIcon, deleteIconFill], edit: [editIcon, editIconFill], undo: [undoIcon, undoIconFill], up: [upIcon, upIconFill], down: [downIcon, downIconFill],
 } as const;
 
 export type IconName = keyof typeof icons;
