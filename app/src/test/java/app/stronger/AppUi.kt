@@ -96,7 +96,7 @@ abstract class AppUi {
         settle(10)
     }
 
-    protected fun labels(): List<String> = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick) and !isRoot())
+    private fun labels(): List<String> = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick) and !isRoot())
         .fetchSemanticsNodes().mapNotNull { n ->
             n.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text
                 ?: n.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull()

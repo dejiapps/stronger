@@ -57,12 +57,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -334,7 +328,6 @@ fun SessionEditorRoute(mode: EditorMode, nav: Nav) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SessionEditorScreen(
     mode: EditorMode,
@@ -429,18 +422,6 @@ fun SessionEditorScreen(
             onEnd = { reordering?.takeIf { it.dragged.key == ex.key }?.let(finishDrag) },
         )
     }
-    val toggleSet = { ex: SessionExercise, st: Long ->
-        val set = ex.sets.firstOrNull { it.key == st }
-        // Live workouts complete sets through ActiveWorkout for hints, records and rest.
-        if (live) c.active.toggleSet(ex.key, st)
-        else store.update { it.updateSet(ex.key, st) { x -> x.copy(done = !x.done) } }
-        // Ask how hard a working set was right after ticking it.
-        effortKey = when {
-            set == null || set.done -> effortKey.takeIf { it != st }
-            live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(exercises[ex.exerciseId]) -> st
-            else -> effortKey
-        }
-    }
     // An exercise's card: in the list for templates and past workouts, on its own page in a live workout.
     val exerciseCard: @Composable (SessionExercise, Modifier, Reorder?) -> Unit = { ex, modifier, reorder ->
         val info = exercises[ex.exerciseId]
@@ -459,7 +440,18 @@ fun SessionEditorScreen(
             exerciseNames = exercises,
             onReplace = { replacing = ex.key },
             onOpenExercise = { onOpenExercise(ex.exerciseId) },
-            onToggleSet = { _, st -> toggleSet(ex, st) },
+            onToggleSet = { e, st ->
+                val set = ex.sets.firstOrNull { it.key == st }
+                // Live workouts complete sets through ActiveWorkout for hints, records and rest.
+                if (live) c.active.toggleSet(e, st)
+                else store.update { it.updateSet(e, st) { x -> x.copy(done = !x.done) } }
+                // Ask how hard a working set was right after ticking it.
+                effortKey = when {
+                    set == null || set.done -> effortKey.takeIf { it != st }
+                    live && settings.trackEffort && set.type != SetType.WARMUP && tracksEffort(info) -> st
+                    else -> effortKey
+                }
+            },
             modifier = modifier,
             reorder = reorder,
             onTimeSet = { e, st ->
@@ -583,16 +575,7 @@ fun SessionEditorScreen(
         // Behind the timer's full screen, screen readers shouldn't find any of this.
         modifier = Modifier.imePadding().then(if (timerFocus) Modifier.clearAndSetSemantics {} else Modifier),
     ) { padding ->
-        // The bar for the exercise page being shown. It steps aside for the keyboard when that's typing into the page.
-        val barFor = if (live) session.exercises.getOrNull(pager.targetPage - 1) else null
-        var barFocused by remember { mutableStateOf(false) }
-        // Read on its own line: inside the && below it would only sometimes be called, which rebuilt everything under it.
-        val keyboardUp = WindowInsets.isImeVisible
-        val showBar = barFor != null && (barFocused || !keyboardUp)
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).onGloballyPositioned { areaTop = it.positionInRoot().y }) {
-            // The page ends where the bar starts, so nothing on it can sit behind the bar.
-            Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
             if (live) WorkoutPager(
                 session, pager, exercises, settings,
                 overviewTop = {
@@ -671,7 +654,7 @@ fun SessionEditorScreen(
             }
             // The snackbar sits above whichever toolbar is up.
             Column(
-                Modifier.align(Alignment.BottomCenter).then(if (showBar) Modifier else Modifier.navigationBarsPadding()).padding(bottom = 16.dp),
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             SnackbarHost(snackbar)
@@ -703,20 +686,6 @@ fun SessionEditorScreen(
                             title = (ex?.let { exercises[it.exerciseId]?.name } ?: "Set") + if (setNumber > 0) " · set $setNumber" else "",
                         )
                     }
-                }
-            }
-            }
-            }
-            // Holds the last exercise while sliding away.
-            var shownBar by remember { mutableStateOf(barFor) }
-            barFor?.let { shownBar = it }
-            AnimatedVisibility(showBar, enter = expandVertically(), exit = shrinkVertically()) {
-                (barFor ?: shownBar)?.let { ex ->
-                    EntryBar(
-                        ex, exercises[ex.exerciseId], previous.of(ex), ex.loadUnit(settings.unit), store,
-                        onComplete = { st -> toggleSet(ex, st) },
-                        modifier = Modifier.onFocusChanged { barFocused = it.hasFocus },
-                    )
                 }
             }
             }
