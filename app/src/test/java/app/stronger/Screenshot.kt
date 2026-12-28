@@ -1,5 +1,6 @@
 package app.stronger
 
+import androidx.activity.BackEventCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.stronger.data.ExerciseEntity
@@ -58,7 +59,15 @@ class Screenshot : AppUi() {
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         load()
-        System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }.forEach(::tap)
+        val taps = System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }
+        val arrive = System.getenv("SHOT_ARRIVE")?.toLongOrNull()
+        taps.forEachIndexed { i, label -> tap(label, settle = arrive == null || i < taps.lastIndex) }
+        // The last tap's screen, caught this far into arriving.
+        arrive?.let { ms ->
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(ms)
+        }
         System.getenv("SHOT_HOLD")?.takeIf { it.isNotEmpty() }?.let { hold(it, System.getenv("SHOT_DRAG")?.toFloatOrNull() ?: 0f, System.getenv("SHOT_SWIPE")?.toFloatOrNull() ?: 0f) }
         System.getenv("SHOT_BACK")?.toLongOrNull()?.let { ms ->
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -66,6 +75,16 @@ class Screenshot : AppUi() {
             // One frame to start the animation, then the rest.
             compose.mainClock.advanceTimeByFrame()
             compose.mainClock.advanceTimeBy(ms)
+        }
+        // The back gesture, held with the finger this far across (0 to 100).
+        System.getenv("SHOT_BACK_SWIPE")?.toFloatOrNull()?.let { percent ->
+            fun event(progress: Float) = BackEventCompat(0f, 900f, progress, BackEventCompat.EDGE_LEFT)
+            scenario.onActivity { it.onBackPressedDispatcher.dispatchOnBackStarted(event(0f)) }
+            repeat(10) { step ->
+                scenario.onActivity { it.onBackPressedDispatcher.dispatchOnBackProgressed(event(percent / 100 * (step + 1) / 10)) }
+                shadowOf(Looper.getMainLooper()).idle()
+                compose.mainClock.advanceTimeBy(50)
+            }
         }
         captureScreenRoboImage(File(out!!), RoborazziOptions(taskType = RoborazziTaskType.Record))
     }

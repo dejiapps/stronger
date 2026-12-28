@@ -2,7 +2,7 @@
 # Saves a PNG of a screen of the app, on made-up workouts, with no phone or emulator. Works in cloud
 # sessions too. Look at the PNG with the Read tool.
 #
-#   scripts/screenshot.sh [SCREEN] [--tap LABEL]... [--hold TEXT [--drag DP] [--swipe DP]] [--back MS] [--update] [--program] [--dark [--palette NAME]] [--out FILE]
+#   scripts/screenshot.sh [SCREEN] [--tap LABEL]... [--hold TEXT [--drag DP] [--swipe DP]] [--arrive MS] [--back MS | --back-swipe PERCENT] [--update] [--program] [--dark [--palette NAME]] [--out FILE]
 #
 #   SCREEN       workout (default), history, profile, exercises, body, settings
 #   --tap LABEL  then tap what has this text or description; repeat to go deeper. A label that isn't
@@ -10,7 +10,9 @@
 #   --hold TEXT  then press and hold this text, and take the picture with the finger still down.
 #   --drag DP    with --hold: move the finger this far down first (negative: up).
 #   --swipe DP   with --hold: move the finger this far right first (negative: left).
+#   --arrive MS  take the picture this many milliseconds after the last tap, with its screen still arriving.
 #   --back MS    then go back, and take the picture this many milliseconds into the animation.
+#   --back-swipe PERCENT  then start the back gesture, and take the picture with the finger held this far across.
 #   --update     as if a newer version were out, so the update prompt shows.
 #   --program    with a current program of four weeks of Upper, Lower and Cardio, part-way through week 2.
 #   --dark       dark mode, in the colours a current Pixel makes from a purple wallpaper.
@@ -20,7 +22,7 @@ set -euo pipefail
 start=$PWD
 cd "$(dirname "$(realpath "$0")")/.."
 
-screen=workout dark=0 out="" hold="" drag="" swipe="" back="" update=0 program=0 palette="" taps=()
+screen=workout dark=0 out="" hold="" drag="" swipe="" back="" backswipe="" arrive="" update=0 program=0 palette="" taps=()
 while (($#)); do
   case "$1" in
     --tap) taps+=("${2:?--tap needs a label}"); shift ;;
@@ -28,6 +30,8 @@ while (($#)); do
     --drag) drag=${2:?--drag needs a distance}; shift ;;
     --swipe) swipe=${2:?--swipe needs a distance}; shift ;;
     --back) back=${2:?--back needs a time}; shift ;;
+    --back-swipe) backswipe=${2:?--back-swipe needs a percentage}; shift ;;
+    --arrive) arrive=${2:?--arrive needs a time}; shift ;;
     --out) out=${2:?--out needs a file}; case "$out" in /*) ;; *) out=$start/$out ;; esac; shift ;;
     --dark) dark=1 ;;
     --palette) palette=${2:?--palette needs a name}; shift ;;
@@ -54,7 +58,7 @@ rm -f "$out"
 
 [ -d /usr/lib/jvm/java-21-openjdk ] && export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}
 SHOT_TAPS=$(printf '%s\n' ${path[@]+"${path[@]}"} ${taps[@]+"${taps[@]}"})
-export SHOT_TAPS SHOT_OUT=$out SHOT_DARK=$dark SHOT_PALETTE=$palette SHOT_HOLD=$hold SHOT_DRAG=$drag SHOT_SWIPE=$swipe SHOT_BACK=$back SHOT_UPDATE=$update SHOT_PROGRAM=$program
+export SHOT_TAPS SHOT_OUT=$out SHOT_DARK=$dark SHOT_PALETTE=$palette SHOT_HOLD=$hold SHOT_DRAG=$drag SHOT_SWIPE=$swipe SHOT_BACK=$back SHOT_BACK_SWIPE=$backswipe SHOT_ARRIVE=$arrive SHOT_UPDATE=$update SHOT_PROGRAM=$program
 if ! log=$(scripts/gradle.sh :app:testDebugUnitTest --tests '*.Screenshot' --rerun -q 2>&1) || [ ! -s "$out" ]; then
   report=$(ls app/build/test-results/testDebugUnitTest/*Screenshot.xml 2>/dev/null || true)
   { [ -n "$report" ] && grep -o -m1 '<failure message="[^"]*' "$report" 2>/dev/null | sed 's/^<failure message="//; s/&quot;/"/g' | cut -c1-600; } || printf '%s\n' "$log" | grep -v '^w: ' | tail -30

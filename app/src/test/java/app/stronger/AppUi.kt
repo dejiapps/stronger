@@ -69,7 +69,7 @@ abstract class AppUi {
         while (tries++ < 20 && compose.onAllNodes(spinner).fetchSemanticsNodes().isNotEmpty()) settle()
     }
 
-    protected fun tap(label: String) {
+    protected fun tap(label: String, settle: Boolean = true) {
         val clickable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
         val named = hasText(label) or hasContentDescription(label)
         val exact = compose.onAllNodes(clickable and named)
@@ -84,7 +84,7 @@ abstract class AppUi {
             else compose.onAllNodes(clickable and (hasText(label, substring = true) or hasContentDescription(label, substring = true)))
         if (nodes.fetchSemanticsNodes().isEmpty()) error("nothing to tap named \"$label\". On screen: ${labels()}")
         nodes[0].performSemanticsAction(SemanticsActions.OnClick)
-        load()
+        if (settle) load()
     }
 
     /**

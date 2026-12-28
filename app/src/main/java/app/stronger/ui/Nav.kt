@@ -231,13 +231,17 @@ fun StrongerNav(openWorkoutRequests: StateFlow<Int>) {
                 enterTransition = { slideInHorizontally { it } + scaleIn(tween(delayMillis = SLIDE_DELAY), initialScale = PAGE_SHRINK) },
                 exitTransition = { fadeOut(targetAlpha = 1f) },
                 popEnterTransition = { EnterTransition.None },
-                popExitTransition = { scaleOut(targetScale = PAGE_SHRINK) + slideOutHorizontally(tween(delayMillis = SLIDE_DELAY)) { it } },
+                popExitTransition = { pageLeaves() },
+                // The back gesture has animations of its own, which only shrink the page unless they're set too.
+                // (A single screen can't set them, so the live workout's is chosen here.)
+                predictivePopEnterTransition = { EnterTransition.None },
+                predictivePopExitTransition = { if (initialState.destination.hasRoute(LiveWorkout::class)) workoutLeaves() else pageLeaves() },
             ) {
                 // (Nor may the graph capture which tab is showing: only the pager's state, which stays the same object.)
                 composable<TabsRoute> { TabPages(pager, nav) }
                 composable<LiveWorkout>(
                     enterTransition = { slideInVertically { it / 3 } + fadeIn() },
-                    popExitTransition = { scaleOut(targetScale = 0.95f) + slideOutVertically(tween(delayMillis = SLIDE_DELAY)) { it } },
+                    popExitTransition = { workoutLeaves() },
                 ) { Page { SessionEditorRoute(EditorMode.Live, nav) } }
                 composable<TemplateEditor> { Page { SessionEditorRoute(EditorMode.Template(it.toRoute<TemplateEditor>().id), nav) } }
                 composable<TemplatesRoute> { Page { TemplatesScreen(nav) } }
@@ -278,6 +282,11 @@ fun SettingsButton(nav: Nav) {
 /** How small a page gets before it slides away, and how long it shrinks before the slide starts. */
 private const val PAGE_SHRINK = 0.85f
 private const val SLIDE_DELAY = 150
+
+private fun pageLeaves() = scaleOut(targetScale = PAGE_SHRINK) + slideOutHorizontally(tween(delayMillis = SLIDE_DELAY)) { it }
+
+/** The live workout came up from below, so it leaves that way. */
+private fun workoutLeaves() = scaleOut(targetScale = 0.95f) + slideOutVertically(tween(delayMillis = SLIDE_DELAY)) { it }
 
 /**
  * A screen that isn't a tab: it stops at the system's navigation bar, and has no toolbar to clear.
