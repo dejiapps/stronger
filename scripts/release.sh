@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Builds the release APK, installs it on the phone and, with --publish, ships a GitHub release.
+# Builds the release APKs (phone app and watch app), installs the phone app on the phone and, with
+# --publish, ships a GitHub release with both.
 #
 #   scripts/release.sh                      test, build, install on the phone, launch
 #   scripts/release.sh --publish            the same, then bump the patch version, add the release
 #                                           notes to CHANGELOG.md, commit both, tag, push and create
-#                                           the GitHub release with the APK
+#                                           the GitHub release with the two APKs (stronger-X.Y.Z.apk
+#                                           and the watch app, stronger-wear-X.Y.Z.apk)
 #   scripts/release.sh --publish --bump minor --notes "Ready-to-progress badges."
 #
 # Options
@@ -36,9 +38,10 @@
 #
 # The APK is signed with the release key from keystore.properties when that file exists, and with
 # the debug key otherwise (see app/build.gradle.kts). Either way it must match the key of the copy
-# on the phone to install over it and keep its data. Gradle's low-memory settings (no daemon,
+# on the phone to install over it and keep its data. The watch app gets the same key and the same
+# version; it isn't installed here (README, "Watch app"). Gradle's low-memory settings (no daemon,
 # 2 workers, heap, in-process Kotlin compiler) live in gradle.properties.
-# ANDROID_SERIAL picks the phone when several are connected.
+# ANDROID_SERIAL picks the phone when several are connected; a watch is never picked by itself.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -74,6 +77,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 gradle_file=app/build.gradle.kts
 pkg=com.dejiapps.stronger
 apk=app/build/outputs/apk/release/app-release.apk
+watch_apk=wear/build/outputs/apk/release/wear-release.apk
 old_name=$(sed -n 's/^ *versionName = "\([^"]*\)" *$/\1/p' "$gradle_file")
 old_code=$(sed -n 's/^ *versionCode = \([0-9][0-9]*\) *$/\1/p' "$gradle_file")
 new_name=$old_name
@@ -140,13 +144,16 @@ fi
 # A phone refuses an update signed with another key, such as the debug key this computer signs with when it
 # has no keystore.properties. release.yml makes the same check for --ci. Sets $why when it fails.
 check_certificate() {
-  local sdk apksigner new old releases prev dir
+  local sdk apksigner new watch old releases prev dir
   sdk=${ANDROID_HOME:-$(sed -n 's/^sdk\.dir=//p' local.properties 2>/dev/null)}
   apksigner=$(ls -d "$sdk"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
   [ -n "$apksigner" ] || { why="no apksigner in the Android SDK (set ANDROID_HOME)"; return 1; }
   cert() { "$apksigner" verify --print-certs "$1" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1; }
   new=$(cert "$apk")
   [ -n "$new" ] || { why="could not read the APK's certificate"; return 1; }
+  # The watch app only reaches a phone app signed with the same key.
+  watch=$(cert "$watch_apk")
+  [ "$watch" = "$new" ] || { why="the watch app's certificate is not the phone app's"; return 1; }
   # On its own line, so a failed call isn't taken to mean there is no earlier release.
   releases=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '.[].tagName') || { why="could not list the releases"; return 1; }
   prev=$(grep -vx "v$new_name" <<<"$releases" | head -1 || true)
@@ -161,7 +168,8 @@ check_certificate() {
   fi
   dir=$(mktemp -d)
   old=""
-  gh release download "$prev" --pattern '*.apk' --dir "$dir" && old=$(cert "$(ls "$dir"/*.apk | head -1)")
+  # Its phone app: stronger-X.Y.Z.apk, not stronger-wear-X.Y.Z.apk.
+  gh release download "$prev" --pattern 'stronger-[0-9]*.apk' --dir "$dir" && old=$(cert "$(ls "$dir"/stronger-[0-9]*.apk | head -1)")
   rm -rf "$dir"
   [ -n "$old" ] || { why="could not read $prev's certificate"; return 1; }
   [ "$new" = "$old" ] || { why="signed with a different key than $prev, so the phone could not update (is keystore.properties there?)"; return 1; }
@@ -180,7 +188,7 @@ schema_guard
 # With --ci the build runs on GitHub; only the schema check runs here.
 if [ $ci = 0 ]; then
 [ -d /usr/lib/jvm/java-21-openjdk ] && export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}
-tasks=(assembleRelease)
+tasks=(:app:assembleRelease :wear:assembleRelease)
 [ $tests = 1 ] && tasks=(testDebugUnitTest "${tasks[@]}")
 say "gradle ${tasks[*]}"
 log=$(mktemp)
@@ -195,6 +203,7 @@ rm -f "$log"
 # Again: the build is what rewrites the schema files.
 schema_guard
 say "built $apk ($(du -h "$apk" | cut -f1))"
+say "built $watch_apk ($(du -h "$watch_apk" | cut -f1))"
 # Before anything is installed, committed or pushed. A dry run only says so, to still show the rest.
 if [ $publish = 1 ] && ! check_certificate; then
   [ $dry = 1 ] || die "$why"
@@ -203,7 +212,15 @@ fi
 fi
 
 # ---- Phone ----
-device() { adb devices | awk 'NR > 1 && $2 == "device" { print $1; exit }'; }
+# The first connected device that isn't a watch: the phone app doesn't go on one.
+device() {
+  local d
+  for d in $(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }'); do
+    case "$(adb -s "$d" shell getprop ro.build.characteristics 2>/dev/null)" in *watch*) continue ;; esac
+    printf '%s\n' "$d"
+    return
+  done
+}
 connect() {
   [ -n "$(device)" ] && return 0
   # Wireless debugging: already-paired phones announce an ip:port to connect to.
@@ -244,14 +261,17 @@ if [ $publish = 1 ]; then
   fi
   [ -n "$notes" ] || notes="- Small fixes and improvements."
   asset="stronger-$new_name.apk"
+  watch_asset="stronger-wear-$new_name.apk"
   # The app's changelog shows what's above the marker; the install note below it is for GitHub visitors.
   body="$notes
 
 <!-- changelog-end -->
 
-Install \`$asset\` on a phone running Android 13 or newer. The APK is not from the Play Store, so Android or Play Protect may ask you to confirm the install."
+Install \`$asset\` on a phone running Android 13 or newer. The APK is not from the Play Store, so Android or Play Protect may ask you to confirm the install.
+
+\`$watch_asset\` is the watch app, for Wear OS 6 or newer: install it over adb (README, \"Watch app\"). It does not update itself."
   if [ $dry = 1 ]; then
-    say "dry run: would commit, tag v$new_name, push $branch and release $asset with:"
+    say "dry run: would commit, tag v$new_name, push $branch and release $asset and $watch_asset with:"
     printf '%s\n' "$body"
     exit 0
   fi
@@ -267,7 +287,7 @@ $notes
   if [ $ci = 1 ]; then
     say "pushing $branch"
     git push -q origin "$branch" || die "push failed, so nothing was pushed; the version commit is only local. If $branch moved on origin, undo it (git reset --hard HEAD~1), pull and run again; otherwise fix the cause and run: git push origin $branch"
-    say "pushed $new_name: the Release workflow on GitHub builds, signs, tags and publishes stronger-$new_name.apk"
+    say "pushed $new_name: the Release workflow on GitHub builds, signs, tags and publishes $asset and $watch_asset"
     say "done: $new_name"
     exit 0
   fi
@@ -275,13 +295,19 @@ $notes
   if [ $draft = 1 ]; then git tag -a -m "Stronger $new_name (draft)" "v$new_name"; else git tag "v$new_name"; fi
   say "pushing $branch and v$new_name"
   # Atomic: a rejected branch must not leave the tag behind, since the tag alone starts the Release workflow.
-  git push -q --atomic origin "$branch" "v$new_name" || die "push failed, so nothing was pushed; the version commit and tag v$new_name are only local. If $branch moved on origin, undo them (git tag -d v$new_name && git reset --hard HEAD~1), pull and run again; otherwise fix the cause and run: git push --atomic origin $branch v$new_name && gh release create v$new_name <apk>"
+  git push -q --atomic origin "$branch" "v$new_name" || die "push failed, so nothing was pushed; the version commit and tag v$new_name are only local. If $branch moved on origin, undo them (git tag -d v$new_name && git reset --hard HEAD~1), pull and run again; otherwise fix the cause and run: git push --atomic origin $branch v$new_name && gh release create v$new_name <phone apk> && gh release upload v$new_name <watch apk>"
   out=$(mktemp -d)
   cp "$apk" "$out/$asset"
+  cp "$watch_apk" "$out/$watch_asset"
   flags=()
   [ $draft = 1 ] && flags+=(--draft)
+  # The updaters of versions up to 1.0.26 take the first APK a release lists, and the watch app would install over
+  # the phone app. So the phone app is first whichever way GitHub lists the files: by name ("stronger-1" sorts
+  # before "stronger-wear"), and by age, since the watch app is added to the release afterwards.
   url=$(gh release create "v$new_name" "$out/$asset" --title "Stronger $new_name" --notes "$body" ${flags[@]+"${flags[@]}"}) \
-    || die "pushed v$new_name but the GitHub release failed; retry: gh release create v$new_name $out/$asset --title 'Stronger $new_name'"
+    || die "pushed v$new_name but the GitHub release failed; retry: gh release create v$new_name $out/$asset --title 'Stronger $new_name' && gh release upload v$new_name $out/$watch_asset"
+  gh release upload "v$new_name" "$out/$watch_asset" \
+    || die "released $url with the phone app, but uploading the watch app failed; retry: gh release upload v$new_name $out/$watch_asset"
   rm -rf "$out"
   say "released $url"
 elif [ $push = 1 ]; then
