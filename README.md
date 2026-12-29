@@ -44,7 +44,9 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - A remote for the workout running on the phone, which stays in your pocket or bag: the watch app shows the exercise you're on and its next set ("Set 3 of 4") with the weight and reps the phone would fill in. Tap a number and change it with − and +, or by turning the crown or bezel, then tap Done. The set is ticked on the phone, so blanks, records and the rest timer behave exactly as they do there.
 - While you rest, the watch counts down with −15, +15 and Skip, and buzzes when the rest is over.
 - Swipe sideways for the other exercises. Tap "Set 3 of 4" for the list of an exercise's sets, where a ticked set can be unticked and a set added. Timed and cardio sets can be ticked from the watch but only changed on the phone.
-- Nothing is stored on the watch, and a workout is started and finished on the phone. See [Watch app](#watch-app) for installing it.
+- Start a workout from the watch: with none running it lists what the Workout tab would start, the program's next day (or the template that's up next) first, then your templates (the first 20), and "Empty" at the bottom edge for an empty workout. It starts on the phone exactly as it would there, also while Stronger is closed. A pool draws as many exercises as it's set to.
+- Finish it from the watch: swipe past the last exercise (the watch turns there by itself once every set is done) for the time so far, the sets done, Pause or Resume, Cancel and Finish. Finish and Cancel ask first, in the phone's words ("3 unfinished sets will be left out"). With nothing ticked there's nothing to finish, and a set that looks like a typo is left for the phone to ask about. Afterwards the watch shows the saved workout's duration, sets, volume and records for ten minutes, or until you tap Done.
+- Nothing is stored on the watch. See [Watch app](#watch-app) for installing it.
 
 **Exercises**
 - 155 built-in exercises, named like Strong's ("Bench Press (Barbell)"), plus your own custom ones.
@@ -90,14 +92,14 @@ Low-memory settings (`--no-daemon`, 2 workers, 1.5 GB heap) are in `gradle.prope
 
 ## Watch app
 
-`wear/` is the Wear OS app (Wear OS 6 and up, built for Wear OS 7; Compose Material 3 for Wear OS). `wearlink/` is the small plain-Kotlin module that both apps share: the workout as the watch sees it and the taps it sends back. The phone publishes the live workout as a data item on the Wearable Data Layer and the watch answers with messages, both carried by Google Play services while the two are in reach of each other.
+`wear/` is the Wear OS app (Wear OS 6 and up, built for Wear OS 7; Compose Material 3 for Wear OS). `wearlink/` is the small plain-Kotlin module that both apps share: the workout as the watch sees it and the taps it sends back. The phone publishes the live workout as a data item on the Wearable Data Layer (and two more: what can be started, and the summary of the workout saved last) and the watch answers with messages, both carried by Google Play services while the two are in reach of each other. A message wakes the phone app if it isn't running.
 
 Android only joins a phone app and a watch app that have **the same application id and the same signing key**. So there are two pairs, and they don't mix:
 
 - **The released pair.** Every [release](https://github.com/dejiapps/stronger/releases) has two files with one version number: `stronger-X.Y.Z.apk` for the phone and `stronger-wear-X.Y.Z.apk` for the watch, both signed with the release key. This is the watch app that talks to the Stronger you use every day.
 - **The debug pair** (`com.dejiapps.stronger.debug`, "Stronger Debug"), built here and signed with this computer's debug key. It has its own data and sits next to the released pair on both devices.
 
-**The watch app does not update itself.** The phone app's updater updates the phone app only, so after a release install the new watch file by hand, as below. An older watch app keeps working with a newer phone app in the meantime.
+**The watch app does not update itself.** The phone app's updater updates the phone app only, so after a release install the new watch file by hand, as below. An older watch app keeps working with a newer phone app in the meantime. The two only offer what the other side can do: a watch app from 1.0.27 goes on logging sets with a newer phone app, and a newer watch app with a phone still on 1.0.27 says to start a workout on the phone and has no page for finishing.
 
 With the watch on the same Wi-Fi, turn on *Settings → Developer options → Wireless debugging* on it (tap *Settings → System → About → Versions → Build number* seven times to get Developer options) and pair once:
 
