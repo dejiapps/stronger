@@ -10,6 +10,7 @@ import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchPaths
 import app.stronger.wearlink.WatchWorkout
 import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.wearable.MessageEvent
@@ -28,8 +29,11 @@ import kotlinx.coroutines.launch
  * watch app must be the same application id signed with the same key, or nothing arrives.
  */
 class WatchLink(private val context: Context, private val active: ActiveWorkout, private val repo: Repository, private val settings: SettingsStore) {
-    /** Set once Play services says this phone has no Wear OS support, so it isn't asked again on every change. */
-    private var unavailable = false
+    /**
+     * True on a phone without Google Play services, where there is nobody to carry anything to a watch, and
+     * set once Play services says this phone has no Wear OS support, so it isn't asked again on every change.
+     */
+    private var unavailable = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS
 
     fun start(scope: CoroutineScope) {
         scope.launch {

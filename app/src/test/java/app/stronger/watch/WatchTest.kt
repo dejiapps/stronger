@@ -38,6 +38,8 @@ class WatchTest {
     private var bench = 0L
     private var pullUp = 0L
     private var plank = 0L
+    private var press = 0L
+    private var machine = 0L
     private val info = mutableMapOf<Long, ExerciseEntity>()
 
     @Before fun setUp() = runBlocking {
@@ -47,6 +49,10 @@ class WatchTest {
         bench = add("Bench Press (Barbell)", Equipment.BARBELL)
         pullUp = add("Pull Up", Equipment.REPS_ONLY)
         plank = add("Plank", Equipment.DURATION)
+        // Counted in plates on a machine: a workout puts an exercise on the machine it's set to.
+        press = add("Chest Press (Machine)", Equipment.MACHINE)
+        machine = env.repo.addMachine("Blue machine")
+        env.repo.setCurrentMachine(press, machine)
         active = ActiveWorkout(env.context, env.repo, env.scope)
     }
 
@@ -148,7 +154,7 @@ class WatchTest {
     }
 
     @Test fun numbersChangedOnTheWatchAreLogged() {
-        start(lift(1, bench, todo(10), todo(11)), lift(2, bench, SessionSet(key = 20, plates = 7.0, reps = 10)).copy(machineId = 5), lift(3, plank, SessionSet(key = 30, seconds = 45)))
+        start(lift(1, bench, todo(10), todo(11)), lift(2, press, SessionSet(key = 20, plates = 7.0, reps = 10)).copy(machineId = machine), lift(3, plank, SessionSet(key = 30, seconds = 45)))
         active.handle(WatchCommand(WatchAction.TICK, 1, 10, weight = 62.5, reps = 6), WeightUnit.KG)
         assertEquals(62.5, set(1, 10).weightKg!!, 0.0)
         assertEquals(6, set(1, 10).reps)
