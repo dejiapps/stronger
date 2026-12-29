@@ -13,6 +13,9 @@ import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchExercise
 import app.stronger.wearlink.WatchSet
 import app.stronger.wearlink.WatchSetTimer
+import app.stronger.wearlink.WatchStart
+import app.stronger.wearlink.WatchStartList
+import app.stronger.wearlink.WatchSummary
 import app.stronger.wearlink.WatchTracking
 import app.stronger.wearlink.WatchValues
 import app.stronger.wearlink.WatchWorkout
@@ -31,9 +34,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The phone, made up: a workout that never changes, and taps that go nowhere (or fail, to show that). */
-class FakePhone(workout: WatchWorkout?, private val reachable: Boolean = true) : PhoneLink {
+class FakePhone(workout: WatchWorkout?, private val reachable: Boolean = true, starts: WatchStartList? = null, summary: WatchSummary? = null) : PhoneLink {
     override val workout = MutableStateFlow(workout)
     override val loaded = MutableStateFlow(true)
+    override val starts = MutableStateFlow(starts)
+    override val summary = MutableStateFlow(summary)
     val sent = mutableListOf<WatchCommand>()
     override suspend fun send(command: WatchCommand): Boolean = reachable.also { if (it) sent += command }
 }
@@ -59,6 +64,24 @@ fun sampleWorkout(unit: String = "kg") = WatchWorkout(
     ),
     nextExKey = 1,
 )
+
+/** The same workout from a phone that can finish it: 40 minutes in, with a minute's pause behind it. */
+fun finishableWorkout(unit: String = "kg") = sampleWorkout(unit).copy(canFinish = true, startedAt = NOW - 41 * 60_000L, pausedMs = 60_000)
+
+/** [finishableWorkout] with every set ticked. */
+fun allDone(w: WatchWorkout = finishableWorkout()) = w.copy(exercises = w.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(done = true, values = it.filled, hint = null) }) }, nextExKey = null)
+
+/** What a phone on a program offers: its next day, the templates, an empty workout. */
+val sampleStarts = WatchStartList(listOf(
+    WatchStart("p:1:3:11", "Pull", "Week 2 of 4", upNext = true),
+    WatchStart("t:10", "Push", "5 exercises"),
+    WatchStart("t:11", "Pull", "6 exercises"),
+    WatchStart("t:12", "Legs", "5 exercises"),
+    WatchStart("t:13", "Conditioning", "Pool · draws 4 of 9"),
+    WatchStart(WatchStartList.EMPTY, "Empty workout"),
+))
+
+val sampleSummary = WatchSummary(name = "Push", finishedAt = NOW - 5_000, durationSeconds = 40 * 60 + 12, sets = 12, volume = 5240.0, unit = "kg", records = 2)
 
 /** Lets a test draw in a plain activity, which isn't in the app's manifest. */
 class PlainActivity : ExternalResource() {
@@ -87,6 +110,12 @@ class WatchScreenshot {
         val w = sampleWorkout(System.getenv("SHOT_UNIT").orEmpty().ifEmpty { "kg" })
         val phone = when (val screen = System.getenv("SHOT_SCREEN").orEmpty().ifEmpty { "set" }) {
             "none" -> FakePhone(null)
+            "start" -> FakePhone(null, starts = sampleStarts)
+            "start-empty" -> FakePhone(null, starts = WatchStartList(listOf(sampleStarts.items.last())))
+            "finish" -> FakePhone(allDone(finishableWorkout(w.exercises.first().unit)))
+            "finish-early" -> FakePhone(finishableWorkout(w.exercises.first().unit).copy(nextExKey = null))
+            "suspect" -> FakePhone(allDone().copy(suspects = 1))
+            "summary" -> FakePhone(null, starts = sampleStarts, summary = sampleSummary)
             "set", "sets" -> FakePhone(w)
             "rest" -> FakePhone(w.copy(restEndsAt = NOW + 105_000, restTotalSeconds = 150))
             "reps" -> FakePhone(w.copy(nextExKey = 3))

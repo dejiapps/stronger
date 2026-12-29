@@ -1,5 +1,6 @@
 package app.stronger.wearlink
 
+import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,7 +35,7 @@ class WatchLinkTest {
         assertNull(WatchWorkout.decode(null))
         assertNull(WatchWorkout.decode("not json".toByteArray()))
         assertNull(WatchCommand.decode("{}".toByteArray()))
-        assertNull("an action from a newer watch", WatchCommand.decode("""{"action":"FINISH"}""".toByteArray()))
+        assertNull("an action from a newer watch", WatchCommand.decode("""{"action":"HEART_RATE"}""".toByteArray()))
         // A newer phone may send more: fields this version doesn't know, or a kind of exercise it doesn't.
         val newer = """{"name":"Push","heartRate":140,"exercises":[{"key":1,"name":"Sled","tracking":"SLED","sets":[{"key":5,"effort":3}]}]}"""
         assertEquals(
@@ -75,5 +76,80 @@ class WatchLinkTest {
         assertEquals(57.5, stepped(62.5, 2.5, -2), 0.0)
         assertEquals(0.0, stepped(2.5, 2.5, -3), 0.0)
         assertEquals(142.28, stepped(137.28, 5.0, 1), 0.0)
+    }
+
+    @Test fun whatCanBeStartedAndTheSummaryComeBackAsTheyWent() {
+        val starts = WatchStartList(listOf(WatchStart("p:1:2:3", "Pull", "Week 2 of 4", upNext = true), WatchStart("t:3", "Pull", "6 exercises"), WatchStart(WatchStartList.EMPTY, "Empty workout")))
+        assertEquals(starts, WatchStartList.decode(starts.encode()))
+        val summary = WatchSummary(name = "Push", finishedAt = 1_700_000_000_000, durationSeconds = 2412, sets = 12, volume = 5240.0, unit = "kg", records = 2)
+        assertEquals(summary, WatchSummary.decode(summary.encode()))
+        assertNull(WatchStartList.decode("[]".toByteArray()))
+        assertNull(WatchSummary.decode("{}".toByteArray()))
+        val start = WatchCommand(WatchAction.START, key = "t:3")
+        assertEquals(start, WatchCommand.decode(start.encode()))
+    }
+
+    @Test fun aSummaryReadsAsOnThePhone() {
+        val s = WatchSummary(name = "Push", finishedAt = 0, durationSeconds = 2412, sets = 12, volume = 5240.4, unit = "kg", records = 2)
+        assertEquals("40:12 · 12 sets" to "5,240 kg · 2 records", s.lines())
+        assertEquals("1:02:03 · 1 set" to "1 record", s.copy(durationSeconds = 3723, sets = 1, volume = null, records = 1).lines())
+        assertEquals("0:30 · 3 sets" to "", s.copy(durationSeconds = 30, sets = 3, volume = null, records = 0).lines())
+    }
+
+    @Test fun theTimeAWorkoutHasRunLeavesItsPausesOut() {
+        val w = WatchWorkout(name = "Push", startedAt = 1_000_000, pausedMs = 60_000)
+        assertEquals(540L, w.elapsedSeconds(1_600_000))
+        assertEquals("stands still while paused", 240L, w.copy(pausedSince = 1_300_000).elapsedSeconds(1_600_000))
+        assertNull("an older phone doesn't say when it began", WatchWorkout(name = "Push").elapsedSeconds(1_600_000))
+        assertEquals(2, workout.copy(exercises = listOf(bench)).openSets)
+        assertEquals(1, workout.doneSets)
+    }
+
+    // ---- A phone and a watch a version apart ----
+    // The words as Stronger 1.0.27 has them, the first release with a watch app: copied here, since that
+    // version is what stays on a wrist or in a pocket when only the other side is updated.
+
+    @Serializable private data class Set27(val key: Long, val done: Boolean = false, val type: String = "", val values: WatchValues = WatchValues(), val hint: WatchValues? = null)
+    @Serializable private data class Exercise27(val key: Long, val name: String, val tracking: WatchTracking = WatchTracking.WEIGHT_REPS, val unit: String = "kg", val step: Double = 2.5, val sets: List<Set27> = emptyList())
+    @Serializable private data class Workout27(
+        val name: String, val paused: Boolean = false, val distanceUnit: String = "km", val exercises: List<Exercise27> = emptyList(), val nextExKey: Long? = null,
+        val restEndsAt: Long? = null, val restTotalSeconds: Int = 0, val setTimer: WatchSetTimer? = null,
+    )
+    private enum class Action27 { TICK, UNTICK, ADD_SET, REST_ADD, REST_SUB, REST_SKIP }
+    @Serializable private data class Command27(val action: Action27, val exKey: Long = 0, val setKey: Long = 0, val weight: Double? = null, val reps: Int? = null)
+
+    private fun Workout27.asNow() = WatchWorkout(name, paused, distanceUnit, exercises.map { e -> WatchExercise(e.key, e.name, e.tracking, e.unit, e.step, e.sets.map { WatchSet(it.key, it.done, it.type, it.values, it.hint) }) }, nextExKey, restEndsAt, restTotalSeconds, setTimer)
+
+    @Test fun anOlderWatchStillReadsANewerPhonesWorkout() {
+        val newer = workout.copy(canFinish = true, startedAt = 1_699_999_000_000, pausedMs = 30_000, pausedSince = 1_700_000_000_000, suspects = 1, paused = true)
+        val read = WatchJson.decodeFromString(Workout27.serializer(), newer.encode().decodeToString())
+        // Everything it knew of is as it was; what is new, it leaves out.
+        assertEquals(workout.copy(paused = true), read.asNow())
+    }
+
+    @Test fun aNewerWatchReadsAnOlderPhonesWorkoutAndOffersNothingItCantDo() {
+        val older = WatchJson.decodeFromString(Workout27.serializer(), workout.encode().decodeToString())
+        val read = WatchWorkout.decode(WatchJson.encodeToString(Workout27.serializer(), older).toByteArray())!!
+        assertEquals(workout, read)
+        assertEquals(false, read.canFinish)
+        assertNull(read.elapsedSeconds(1_700_000_000_000))
+    }
+
+    @Test fun anOlderWatchsTapsStillWorkOnANewerPhone() {
+        for (old in listOf(Command27(Action27.TICK, 1, 11, weight = 62.5, reps = 9), Command27(Action27.UNTICK, 1, 10), Command27(Action27.ADD_SET, 1), Command27(Action27.REST_SKIP))) {
+            val read = WatchCommand.decode(WatchJson.encodeToString(Command27.serializer(), old).toByteArray())!!
+            assertEquals(old.action.name, read.action.name)
+            assertEquals(listOf(old.exKey, old.setKey, old.weight, old.reps, null), listOf(read.exKey, read.setKey, read.weight, read.reps, read.key))
+        }
+    }
+
+    @Test fun anOlderPhoneDoesNothingWithWhatOnlyANewerWatchCanAsk() {
+        // 1.0.27 reads a command inside runCatching and drops one it can't read.
+        fun old(c: WatchCommand) = runCatching { WatchJson.decodeFromString(Command27.serializer(), c.encode().decodeToString()) }.getOrNull()
+        for (action in listOf(WatchAction.START, WatchAction.FINISH, WatchAction.DISCARD, WatchAction.PAUSE, WatchAction.RESUME)) assertNull(old(WatchCommand(action, key = "t:3")))
+        // And still takes the ones it knows, sent by a newer watch.
+        assertEquals(Command27(Action27.TICK, 1, 11, reps = 9), old(WatchCommand(WatchAction.TICK, 1, 11, reps = 9)))
+        // The actions it knows keep their names and their order.
+        assertEquals(Action27.entries.map { it.name }, WatchAction.entries.take(Action27.entries.size).map { it.name })
     }
 }

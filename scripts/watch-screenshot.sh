@@ -4,9 +4,13 @@
 #
 #   scripts/watch-screenshot.sh [SCREEN] [--tap TEXT]... [--large] [--lbs] [--out FILE]
 #
-#   SCREEN      set (default: the next set, ready to tick), none (no workout running), rest, reps (a
-#               bodyweight set), timed (a timed set), timing (the phone's stopwatch running), done (every
-#               set ticked), sets (the same as set: add --tap "Set 3 of 4" for the list of sets),
+#   SCREEN      set (default: the next set, ready to tick), none (no workout running, from a phone too old
+#               to start one), start (what can be started), start-empty (the same with no templates), rest,
+#               reps (a bodyweight set), timed (a timed set), timing (the phone's stopwatch running), done
+#               (every set ticked, from a phone too old to finish), sets (the same as set: add --tap
+#               "Set 3 of 4" for the list of sets), finish (every set ticked: the page for finishing; add
+#               --tap Finish or --tap Cancel for what it asks), finish-early (the same with sets left),
+#               suspect (a set the phone would query: add --tap Finish), summary (the workout just saved),
 #               unreachable (taps fail: add --tap Done)
 #   --tap TEXT  then tap what has this text; repeat to go on.
 #   --large     a 225 dp round screen instead of the smallest, 192 dp.

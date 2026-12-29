@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,7 +71,12 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.stronger.wearlink.WatchAction
 import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchExercise
+import app.stronger.wearlink.SUMMARY_SHOWN_MS
 import app.stronger.wearlink.WatchSet
+import app.stronger.wearlink.WatchStart
+import app.stronger.wearlink.WatchStartList
+import app.stronger.wearlink.WatchSummary
+import app.stronger.wearlink.lines
 import app.stronger.wearlink.WatchTracking
 import app.stronger.wearlink.WatchWorkout
 import app.stronger.wearlink.describe
@@ -102,15 +108,41 @@ fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis) {
         AppScaffold {
             val loaded by link.loaded.collectAsStateWithLifecycle()
             val workout by link.workout.collectAsStateWithLifecycle()
+            val starts by link.starts.collectAsStateWithLifecycle()
+            val summary by link.summary.collectAsStateWithLifecycle()
             val w = workout
+
+            val scope = rememberCoroutineScope()
+            var failedAt by remember { mutableLongStateOf(0L) }
+            LaunchedEffect(failedAt) { if (failedAt != 0L) { delay(NOTICE_MS); failedAt = 0L } }
+            val sender = Sender(send = { c -> scope.launch { if (!link.send(c)) failedAt = System.nanoTime() } }, failed = failedAt != 0L)
+
+            // Between asking the phone and its answer, which is the workout appearing or its summary.
+            var starting by remember { mutableStateOf(false) }
+            var saving by remember { mutableStateOf(false) }
+            LaunchedEffect(starting, w != null, sender.failed) { if (starting) { if (w != null || sender.failed) starting = false else { delay(NOTICE_MS); starting = false } } }
+            LaunchedEffect(saving, summary?.finishedAt, sender.failed) { if (saving) { if (sender.failed) saving = false else { delay(NOTICE_MS); saving = false } } }
+            var saved by remember { mutableStateOf(summary?.finishedAt) }
+            if (saved != summary?.finishedAt) { saved = summary?.finishedAt; saving = false }
+
+            /** The summary that was closed, so it stays closed. */
+            var closed by rememberSaveable { mutableLongStateOf(0L) }
+            val shown = summary?.takeIf { it.finishedAt != closed && clock() - it.finishedAt < SUMMARY_SHOWN_MS }
+            val offered = starts?.items.orEmpty()
             when {
-                w != null -> Workout(w, link, clock)
-                loaded -> NoWorkout()
+                w != null -> Workout(w, sender, clock, onFinish = { saving = true })
+                !loaded -> {}
+                saving -> Waiting("Saving…")
+                shown != null -> Summary(shown, onClose = { closed = shown.finishedAt })
+                starting -> Waiting("Starting…")
+                offered.isEmpty() -> NoWorkout()
+                else -> StartList(offered, sender, onStart = { starting = true; sender.send(WatchCommand(WatchAction.START, key = it.key)) })
             }
         }
     }
 }
 
+/** From a phone that can't start a workout from here (an older Stronger), or before it has said what it offers. */
 @Composable
 private fun NoWorkout() {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -119,6 +151,66 @@ private fun NoWorkout() {
         Text("No workout running", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text("Start one on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Waiting(what: String) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Ring(Modifier.size(34.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(what, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** What the phone's Workout tab would start: the one that's up next first, an empty workout ("Empty": the edge has no room for more) at the bottom edge. */
+@Composable
+private fun StartList(items: List<WatchStart>, sender: Sender, onStart: (WatchStart) -> Unit) {
+    val state = rememberTransformingLazyColumnState()
+    val spec = rememberTransformationSpec()
+    val listed = items.filter { it.key != WatchStartList.EMPTY }
+    val empty = items.firstOrNull { it.key == WatchStartList.EMPTY }
+    ScreenScaffold(
+        scrollState = state,
+        edgeButton = {
+            if (empty != null) EdgeButton(onClick = { onStart(empty) }, buttonSize = EdgeButtonSize.Small, colors = if (listed.isEmpty()) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()) {
+                Text("Empty", maxLines = 1)
+            }
+        },
+    ) { padding ->
+        TransformingLazyColumn(state = state, contentPadding = padding) {
+            item {
+                ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(if (sender.failed) "Can't reach the phone" else "Start a workout", textAlign = TextAlign.Center, color = if (sender.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            items(listed.size, key = { listed[it].key }) { i ->
+                val it = listed[i]
+                val modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)
+                val label: @Composable RowScope.() -> Unit = { Text(it.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                val detail = listOfNotNull("Up next".takeIf { _ -> it.upNext }, it.detail.takeIf { d -> d.isNotEmpty() }).joinToString(" · ")
+                val second: (@Composable RowScope.() -> Unit)? = if (detail.isEmpty()) null else { { Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+                if (it.upNext) Button(onClick = { onStart(it) }, modifier = modifier, transformation = SurfaceTransformation(spec), label = label, secondaryLabel = second)
+                else FilledTonalButton(onClick = { onStart(it) }, modifier = modifier, transformation = SurfaceTransformation(spec), label = label, secondaryLabel = second)
+            }
+        }
+    }
+}
+
+/** How the workout just saved went. */
+@Composable
+private fun Summary(s: WatchSummary, onClose: () -> Unit) {
+    val (first, second) = s.lines()
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = scaled(34.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Workout saved", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(scaled(4.dp)))
+            Name(s.name, MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(scaled(6.dp)))
+            Text(first, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            if (second.isNotEmpty()) Text(second, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        EdgeButton(onClick = onClose, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall) { Text("Done") }
     }
 }
 
@@ -131,43 +223,123 @@ private fun Ring(modifier: Modifier = Modifier) {
 /** What a tap sends, and whether the last one got through. */
 private class Sender(val send: (WatchCommand) -> Unit, val failed: Boolean)
 
-@Composable
-private fun Workout(w: WatchWorkout, link: PhoneLink, clock: () -> Long) {
-    val scope = rememberCoroutineScope()
-    var failedAt by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(failedAt) { if (failedAt != 0L) { delay(NOTICE_MS); failedAt = 0L } }
-    val sender = Sender(send = { c -> scope.launch { if (!link.send(c)) failedAt = System.nanoTime() } }, failed = failedAt != 0L)
+private enum class Ask { FINISH, DISCARD }
 
+@Composable
+private fun Workout(w: WatchWorkout, sender: Sender, clock: () -> Long, onFinish: () -> Unit) {
     /** The exercise whose list of sets is open, over everything else. */
     var listOf by rememberSaveable { mutableStateOf<Long?>(null) }
     val listed = w.exercises.firstOrNull { it.key == listOf }
+    /** What is being asked before it's done, over everything else. */
+    var ask by rememberSaveable { mutableStateOf<Ask?>(null) }
     val now by produceState(clock(), w.restEndsAt, w.setTimer) {
         while (w.restEndsAt != null || w.setTimer != null) { value = clock(); delay(200) }
     }
     val restLeft = w.restEndsAt?.let { it - now }?.takeIf { it > 0 }
+    val asked = ask.takeIf { w.canFinish }
 
-    if (listed != null) {
+    if (asked != null) {
+        SwipeToDismissBox(onDismissed = { ask = null }) { behind ->
+            if (behind) Box(Modifier.fillMaxSize()) else Confirm(asked, w, onNo = { ask = null }) {
+                ask = null
+                if (asked == Ask.FINISH) onFinish()
+                sender.send(WatchCommand(if (asked == Ask.FINISH) WatchAction.FINISH else WatchAction.DISCARD))
+            }
+        }
+    } else if (listed != null) {
         SwipeToDismissBox(onDismissed = { listOf = null }) { behind ->
             if (behind) Box(Modifier.fillMaxSize()) else SetList(listed, w, sender)
         }
     } else if (restLeft != null) {
         Rest(w, restLeft, sender)
-    } else if (w.exercises.isEmpty()) {
+    } else if (w.exercises.isEmpty() && !w.canFinish) {
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(w.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             Text("Add exercises on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     } else {
-        Exercises(w, now, sender, onList = { listOf = it })
+        Exercises(w, now, sender, clock, onList = { listOf = it }, onAsk = { ask = it })
     }
 }
 
-/** One page per exercise, opening on the one that's next and turning to it again whenever the phone moves on. */
+/** Asks before a workout is saved or thrown away, in the phone's words; a set it would query is left to the phone. */
 @Composable
-private fun Exercises(w: WatchWorkout, now: Long, sender: Sender, onList: (Long) -> Unit) {
-    val nextIndex = w.exercises.indexOfFirst { it.key == w.nextExKey }
-    val pager = rememberPagerState(initialPage = nextIndex.coerceAtLeast(0)) { w.exercises.size }
+private fun Confirm(ask: Ask, w: WatchWorkout, onNo: () -> Unit, onYes: () -> Unit) {
+    val open = w.openSets
+    val phoneOnly = ask == Ask.FINISH && w.suspects > 0
+    val (title, text) = when {
+        phoneOnly -> "Finish on your phone" to (if (w.suspects == 1) "A set is far beyond your best. Check it there." else "${w.suspects} sets are far beyond your best. Check them there.")
+        ask == Ask.FINISH -> "Finish workout?" to (if (open > 0) "${plural(open, "unfinished set")} will be left out." else "Everything's ticked off.")
+        else -> "Cancel workout?" to "Everything you logged will be thrown away."
+    }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = scaled(28.dp), start = scaled(22.dp), end = scaled(22.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
+            Spacer(Modifier.height(scaled(2.dp)))
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 3)
+            if (!phoneOnly) {
+                Spacer(Modifier.height(scaled(4.dp)))
+                Pill(if (ask == Ask.FINISH) "Keep going" else "Keep it", onClick = onNo)
+            }
+        }
+        when {
+            phoneOnly -> EdgeButton(onClick = onNo, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall, colors = ButtonDefaults.filledTonalButtonColors()) { Text("OK") }
+            ask == Ask.FINISH -> EdgeButton(onClick = onYes, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall) { Text("Finish") }
+            else -> EdgeButton(
+                onClick = onYes, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+            ) { Text("Cancel it") }
+        }
+    }
+}
+
+@Composable
+private fun Pill(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+    Box(
+        Modifier.height(scaled(32.dp)).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = scaled(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1) }
+}
+
+/** The page after the last exercise: how the workout stands, and the ways to end or pause it. */
+@Composable
+private fun FinishPage(w: WatchWorkout, sender: Sender, clock: () -> Long, onAsk: (Ask) -> Unit) {
+    val now by produceState(clock(), w.pausedSince) { while (true) { value = clock(); delay(1_000) } }
+    val done = w.doneSets
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = scaled(34.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Name(w.name)
+            Text(
+                when {
+                    sender.failed -> "Can't reach the phone"
+                    w.exercises.isEmpty() -> "Add exercises on your phone"
+                    else -> listOfNotNull(w.elapsedSeconds(now)?.let { watchClock(it) }, "$done of ${plural(done + w.openSets, "set")}").joinToString(" · ")
+                },
+                Modifier.padding(vertical = scaled(4.dp)), style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                color = if (sender.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(scaled(6.dp)))
+            Row(horizontalArrangement = Arrangement.spacedBy(scaled(6.dp))) {
+                Pill(if (w.paused) "Resume" else "Pause") { sender.send(WatchCommand(if (w.paused) WatchAction.RESUME else WatchAction.PAUSE)) }
+                Pill("Cancel", MaterialTheme.colorScheme.error) { onAsk(Ask.DISCARD) }
+            }
+        }
+        // With nothing ticked there is nothing to save, on the phone either.
+        EdgeButton(onClick = { onAsk(Ask.FINISH) }, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall, enabled = done > 0) { Text("Finish") }
+    }
+}
+
+/**
+ * One page per exercise, opening on the one that's next and turning to it again whenever the phone moves on;
+ * then a page for finishing, which is turned to once every set is done.
+ */
+@Composable
+private fun Exercises(w: WatchWorkout, now: Long, sender: Sender, clock: () -> Long, onList: (Long) -> Unit, onAsk: (Ask) -> Unit) {
+    val pages = w.exercises.size + if (w.canFinish) 1 else 0
+    val nextIndex = w.exercises.indexOfFirst { it.key == w.nextExKey }.let { if (it < 0 && w.canFinish && w.nextExKey == null) w.exercises.size else it }
+    val pager = rememberPagerState(initialPage = nextIndex.coerceAtLeast(0)) { pages }
     var followed by rememberSaveable { mutableStateOf(w.nextExKey) }
     LaunchedEffect(w.nextExKey) {
         if (w.nextExKey != followed) {
@@ -176,10 +348,11 @@ private fun Exercises(w: WatchWorkout, now: Long, sender: Sender, onList: (Long)
         }
     }
     Box(Modifier.fillMaxSize()) {
-        HorizontalPager(pager, key = { w.exercises.getOrNull(it)?.key ?: it }) { page ->
-            w.exercises.getOrNull(page)?.let { SetPage(it, w, now, sender, onList = { onList(it.key) }) }
+        HorizontalPager(pager, key = { w.exercises.getOrNull(it)?.key ?: "finish" }) { page ->
+            val ex = w.exercises.getOrNull(page)
+            if (ex != null) SetPage(ex, w, now, sender, onList = { onList(ex.key) }) else FinishPage(w, sender, clock, onAsk)
         }
-        if (w.exercises.size > 1) Dots(count = w.exercises.size, at = pager.currentPage, modifier = Modifier.align(Alignment.TopCenter).padding(top = scaled(27.dp)))
+        if (pages > 1) Dots(count = pages, at = pager.currentPage, modifier = Modifier.align(Alignment.TopCenter).padding(top = scaled(27.dp)))
     }
 }
 
@@ -187,7 +360,7 @@ private fun Exercises(w: WatchWorkout, now: Long, sender: Sender, onList: (Long)
 @Composable
 private fun Dots(count: Int, at: Int, modifier: Modifier = Modifier) {
     if (count > 9) return Text("${at + 1} / $count", modifier, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(modifier.semantics { contentDescription = "Exercise ${at + 1} of $count" }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(modifier.semantics { contentDescription = "Page ${at + 1} of $count" }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         repeat(count) { i ->
             Box(Modifier.size(4.dp).clip(CircleShape).background(if (i == at) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
         }

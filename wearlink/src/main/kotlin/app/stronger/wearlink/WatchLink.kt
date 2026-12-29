@@ -21,6 +21,12 @@ object WatchPaths {
     const val COMMAND = "/stronger/command"
     /** A message from the phone when a rest ran out by itself, for the watch to buzz. */
     const val REST_OVER = "/stronger/rest-over"
+    /** The data item holding what can be started while no workout is running, as [WatchStartList.encode]. */
+    const val STARTS = "/stronger/starts"
+    /** The data item holding the workout finished last, as [WatchSummary.encode]; deleted when the next one starts. */
+    const val SUMMARY = "/stronger/summary"
+    /** What every data item above begins with. */
+    const val ALL = "/stronger"
 }
 
 val WatchJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
@@ -84,8 +90,26 @@ data class WatchWorkout(
     val restEndsAt: Long? = null,
     val restTotalSeconds: Int = 0,
     val setTimer: WatchSetTimer? = null,
+    /**
+     * True from a phone that takes [WatchAction.FINISH], [WatchAction.DISCARD], [WatchAction.PAUSE] and
+     * [WatchAction.RESUME]. An older phone leaves it out, and the watch then offers none of them.
+     */
+    val canFinish: Boolean = false,
+    /** When the workout began, on the phone's clock; 0 from an older phone. */
+    val startedAt: Long = 0,
+    /** Milliseconds paused so far, without the pause that is running. */
+    val pausedMs: Long = 0,
+    /** When the running pause began; null while not paused. */
+    val pausedSince: Long? = null,
+    /** Ticked sets the phone would ask about before saving, as likely typos: finishing is then left to the phone. */
+    val suspects: Int = 0,
 ) {
     val nextExercise get() = exercises.firstOrNull { it.key == nextExKey }
+    val doneSets get() = exercises.sumOf { e -> e.sets.count { it.done } }
+    val openSets get() = exercises.sumOf { e -> e.sets.count { !it.done } }
+
+    /** How long the workout has run, without its pauses; null when the phone didn't say when it began. */
+    fun elapsedSeconds(now: Long): Long? = if (startedAt <= 0) null else (((pausedSince ?: now) - startedAt - pausedMs) / 1000).coerceAtLeast(0)
 
     fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
 
@@ -96,7 +120,62 @@ data class WatchWorkout(
     }
 }
 
-enum class WatchAction { TICK, UNTICK, ADD_SET, REST_ADD, REST_SUB, REST_SKIP }
+/** Something that can be started from the watch: a template, the program's next day, or an empty workout. */
+@Serializable
+data class WatchStart(
+    /** The phone's own name for it, sent back with [WatchAction.START]. */
+    val key: String,
+    val name: String,
+    /** A line under the name: "5 exercises", "Week 2 of 4". */
+    val detail: String = "",
+    /** The one the phone marks as up next. */
+    val upNext: Boolean = false,
+)
+
+/** What the phone's Workout tab offers to start, in its order. */
+@Serializable
+data class WatchStartList(val items: List<WatchStart> = emptyList()) {
+    fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
+
+    companion object {
+        /** [WatchStart.key] of a workout with no exercises yet. */
+        const val EMPTY = "empty"
+
+        fun decode(bytes: ByteArray?): WatchStartList? =
+            bytes?.let { runCatching { WatchJson.decodeFromString(serializer(), it.decodeToString()) }.getOrNull() }
+    }
+}
+
+/** A workout that was just saved, in the words the phone's own summary uses. */
+@Serializable
+data class WatchSummary(
+    val name: String,
+    /** When it was saved, on the phone's clock. */
+    val finishedAt: Long,
+    val durationSeconds: Long = 0,
+    val sets: Int = 0,
+    /** Weight lifted, in [unit]; null when none of it counts (bodyweight, timed, cardio). */
+    val volume: Double? = null,
+    val unit: String = "kg",
+    val records: Int = 0,
+) {
+    fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
+
+    companion object {
+        fun decode(bytes: ByteArray?): WatchSummary? =
+            bytes?.let { runCatching { WatchJson.decodeFromString(serializer(), it.decodeToString()) }.getOrNull() }
+    }
+}
+
+/** How long after a workout was saved the watch still opens on its summary. */
+const val SUMMARY_SHOWN_MS = 10 * 60_000L
+
+/**
+ * What the watch can ask for. New ones go at the end and are only sent to a phone that said it takes them
+ * ([WatchWorkout.canFinish], or a [WatchStartList] being there at all): an older phone can't read a command
+ * with an action it doesn't know, and does nothing.
+ */
+enum class WatchAction { TICK, UNTICK, ADD_SET, REST_ADD, REST_SUB, REST_SKIP, START, FINISH, DISCARD, PAUSE, RESUME }
 
 /**
  * Something done on the watch. [weight] and [reps] go with [WatchAction.TICK] and are set only when the
@@ -104,7 +183,11 @@ enum class WatchAction { TICK, UNTICK, ADD_SET, REST_ADD, REST_SUB, REST_SKIP }
  * the set is ticked there. [weight] is in the exercise's [WatchExercise.unit].
  */
 @Serializable
-data class WatchCommand(val action: WatchAction, val exKey: Long = 0, val setKey: Long = 0, val weight: Double? = null, val reps: Int? = null) {
+data class WatchCommand(
+    val action: WatchAction, val exKey: Long = 0, val setKey: Long = 0, val weight: Double? = null, val reps: Int? = null,
+    /** With [WatchAction.START]: the [WatchStart.key] to start. */
+    val key: String? = null,
+) {
     fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
 
     companion object {
@@ -145,4 +228,12 @@ fun WatchExercise.describe(v: WatchValues, distanceUnit: String): String = when 
     WatchTracking.REPS -> v.reps?.let { if (it == 1) "1 rep" else "$it reps" }.orEmpty()
     WatchTracking.DURATION -> v.seconds?.let { watchClock(it.toLong()) }.orEmpty()
     WatchTracking.DISTANCE_DURATION -> listOfNotNull(v.distance?.let { "${watchNumber(it)} $distanceUnit" }, v.seconds?.let { watchClock(it.toLong()) }).joinToString(" · ")
+}
+
+/** A summary's numbers on two lines: "42:10 · 12 sets" and "5,240 kg · 2 records" (the second empty with neither). */
+fun WatchSummary.lines(): Pair<String, String> {
+    val first = "${watchClock(durationSeconds)} · $sets ${if (sets == 1) "set" else "sets"}"
+    val lifted = volume?.takeIf { it > 0 }?.let { "%,d %s".format(Locale.US, it.roundToLong(), unit) }
+    val best = records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }
+    return first to listOfNotNull(lifted, best).joinToString(" · ")
 }
