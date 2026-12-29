@@ -101,6 +101,14 @@ class Screenshot : AppUi() {
                 compose.mainClock.advanceTimeBy(50)
             }
         }
+        // What the app says when a cloud sync ends, a moment after it has.
+        System.getenv("SHOT_SYNC")?.takeIf { it.isNotEmpty() }?.let { how ->
+            val result = if (how == "failed") app.stronger.data.SyncResult.Failed("No connection") else app.stronger.data.SyncResult.Done(sent = 3)
+            result.toast()?.let { container.toaster.show(it) }
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            compose.mainClock.advanceTimeBy(600)
+        }
         captureScreenRoboImage(File(out!!), RoborazziOptions(taskType = RoborazziTaskType.Record))
     }
 
