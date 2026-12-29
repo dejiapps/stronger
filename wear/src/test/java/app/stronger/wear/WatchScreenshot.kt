@@ -118,7 +118,8 @@ class WatchScreenshot {
             "finish-early" -> FakePhone(finishableWorkout(w.exercises.first().unit).copy(nextExKey = null))
             "suspect" -> FakePhone(allDone().copy(suspects = 1))
             "summary" -> FakePhone(null, starts = sampleStarts, summary = sampleSummary)
-            "set", "sets" -> FakePhone(w)
+            "set", "sets", "heart", "heart-ask" -> FakePhone(w)
+            "rest-heart" -> FakePhone(w.copy(restEndsAt = NOW + 105_000, restTotalSeconds = 150))
             "rest" -> FakePhone(w.copy(restEndsAt = NOW + 105_000, restTotalSeconds = 150))
             "reps" -> FakePhone(w.copy(nextExKey = 3))
             "timed" -> FakePhone(w.copy(nextExKey = 4))
@@ -136,7 +137,12 @@ class WatchScreenshot {
                 else -> null
             },
         )
-        compose.setContent { WatchApp(phone, clock = { NOW }, update = update) }
+        val heart = when (screen) {
+            "heart", "rest-heart" -> NoHeartRate(bpm = 128)
+            "heart-ask" -> NoHeartRate(asking = true)
+            else -> NoHeartRate()
+        }
+        compose.setContent { WatchApp(phone, clock = { NOW }, update = update, heart = heart) }
         settle()
         for (tap in System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }) {
             compose.onNodeWithText(tap, substring = true).performClick()

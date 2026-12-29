@@ -27,6 +27,8 @@ object WatchPaths {
     const val SUMMARY = "/stronger/summary"
     /** What every data item above begins with. */
     const val ALL = "/stronger"
+    /** The data item the watch writes with the heart rate it measured during a workout, as [WatchHeart.encode]. */
+    const val HEART = "/stronger/heart"
     /** The data item the watch writes about itself, as [WatchInfo.encode]. */
     const val WATCH = "/stronger/watch"
     /** A channel from the phone carrying a newer watch app's APK. */
@@ -107,6 +109,11 @@ data class WatchWorkout(
     val pausedSince: Long? = null,
     /** Ticked sets the phone would ask about before saving, as likely typos: finishing is then left to the phone. */
     val suspects: Int = 0,
+    /**
+     * True from a phone that saves the heart rate the watch measures ([WatchHeart]). An older phone leaves it
+     * out, and the watch then measures nothing: there would be nobody to give it to.
+     */
+    val heart: Boolean = false,
 ) {
     val nextExercise get() = exercises.firstOrNull { it.key == nextExKey }
     val doneSets get() = exercises.sumOf { e -> e.sets.count { it.done } }
@@ -301,4 +308,49 @@ fun updateRefusal(candidate: ApkFacts?, installed: ApkFacts): String? = when {
     candidate.versionCode <= installed.versionCode -> "The file isn't newer than the watch app."
     installed.signers.isEmpty() || candidate.signers != installed.signers -> "The file is signed with a different key than the watch app."
     else -> null
+}
+
+// ---- Heart rate, measured on the watch ----
+
+/**
+ * The heart rate the watch measured during one workout, so far or in all: a data item at [WatchPaths.HEART],
+ * rewritten every half minute while the workout runs and once more when it ends. A data item and not
+ * messages, so the figures still arrive when the watch was out of reach at the end.
+ */
+@Serializable
+data class WatchHeart(
+    /** [WatchWorkout.startedAt] of the workout it belongs to: how the phone knows which one. */
+    val startedAt: Long,
+    val min: Int,
+    val avg: Int,
+    val max: Int,
+    /** How many readings these are of. */
+    val count: Int,
+    /** When the last reading was taken, on the watch's clock. */
+    val at: Long = 0,
+) {
+    fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
+
+    companion object {
+        fun decode(bytes: ByteArray?): WatchHeart? =
+            bytes?.let { runCatching { WatchJson.decodeFromString(serializer(), it.decodeToString()) }.getOrNull() }
+                ?.takeIf { it.count > 0 && it.min in PLAUSIBLE_BPM && it.max in PLAUSIBLE_BPM && it.min <= it.avg && it.avg <= it.max }
+    }
+}
+
+/** What a heart can do; a sensor's zero while it finds the pulse, or a spike off the wrist, is no reading. */
+val PLAUSIBLE_BPM = 30..230
+
+/** The lowest, highest and mean of the readings of one workout, kept without keeping the readings. */
+data class HeartStats(val startedAt: Long, val count: Int = 0, val sum: Long = 0, val min: Int = 0, val max: Int = 0) {
+    /** With one more reading; unchanged for one that isn't [PLAUSIBLE_BPM]. */
+    fun plus(bpm: Double): HeartStats {
+        val b = Math.round(bpm).toInt()
+        if (bpm.isNaN() || b !in PLAUSIBLE_BPM) return this
+        return copy(count = count + 1, sum = sum + b, min = if (count == 0) b else minOf(min, b), max = maxOf(max, b))
+    }
+
+    /** Null before the first reading. */
+    fun report(at: Long): WatchHeart? =
+        if (count == 0) null else WatchHeart(startedAt, min, Math.round(sum.toDouble() / count).toInt(), max, count, at)
 }

@@ -205,4 +205,38 @@ class WatchLinkTest {
         assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, emptySet()), installed))
         assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, emptySet()), installed.copy(signers = emptySet())))
     }
+
+    // ---- Heart rate, measured on the watch ----
+
+    @Test fun theReadingsOfAWorkoutAreKeptAsLowestMeanAndHighest() {
+        var s = HeartStats(startedAt = 500)
+        assertNull("nothing yet", s.report(1))
+        for (bpm in listOf(98.0, 131.4, 152.6, 120.0)) s = s.plus(bpm)
+        assertEquals(WatchHeart(500, min = 98, avg = 126, max = 153, count = 4, at = 9), s.report(9))
+        // The sensor's zero while it looks for a pulse, a spike off the wrist and a broken number are no readings.
+        for (bpm in listOf(0.0, 12.0, 255.0, Double.NaN, -1.0)) assertEquals(s, s.plus(bpm))
+    }
+
+    @Test fun theWatchsHeartRateReadsOnThePhone() {
+        val h = WatchHeart(500, 98, 126, 153, 4, at = 9)
+        assertEquals(h, WatchHeart.decode(h.encode()))
+        assertNull(WatchHeart.decode(null))
+        assertNull(WatchHeart.decode("nonsense".toByteArray()))
+        // Figures no heart produced are not saved with a workout.
+        for (bad in listOf(h.copy(count = 0), h.copy(min = 0), h.copy(max = 400), h.copy(avg = 90), h.copy(avg = 160))) assertNull("$bad", WatchHeart.decode(bad.encode()))
+        // A newer watch may say more.
+        assertEquals(h.copy(at = 0), WatchHeart.decode("""{"startedAt":500,"min":98,"avg":126,"max":153,"count":4,"zones":[1,2]}""".toByteArray()))
+    }
+
+    @Test fun onlyAPhoneThatSavesHeartRateIsMeasuredFor() {
+        // 1.0.27 to 1.0.29 on the phone never say they want it: the watch measures nothing for them.
+        val old = WatchJson.encodeToString(Workout27.serializer(), Workout27("Push")).toByteArray()
+        assertEquals(false, WatchWorkout.decode(old)!!.heart)
+        // And an older watch reads a newer phone's workout as before, without the word it doesn't know.
+        val newer = WatchWorkout("Push", heart = true, startedAt = 500)
+        assertEquals(Workout27("Push"), WatchJson.decodeFromString(Workout27.serializer(), newer.encode().decodeToString()))
+        // The watch's figures travel on a path of their own, which no older phone listens to.
+        val known = listOf(WatchPaths.WORKOUT, WatchPaths.STARTS, WatchPaths.SUMMARY, WatchPaths.COMMAND, WatchPaths.REST_OVER, WatchPaths.WATCH, WatchPaths.UPDATE)
+        assertTrue(WatchPaths.HEART.startsWith(WatchPaths.ALL + "/") && known.none { it == WatchPaths.HEART || it.startsWith(WatchPaths.HEART) || WatchPaths.HEART.startsWith(it) })
+    }
 }

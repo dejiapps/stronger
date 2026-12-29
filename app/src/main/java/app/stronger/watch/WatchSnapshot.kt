@@ -109,6 +109,7 @@ fun watchSnapshot(s: Session, previous: Map<Long, List<SetEntity>>, info: (Long)
         restEndsAt = s.restEndsAt,
         restTotalSeconds = s.restTotalSeconds,
         setTimer = s.setTimer?.let { WatchSetTimer(it.exKey, it.setKey, it.startedAt, it.pausedAt, it.targetSeconds) },
+        heart = true,
         canFinish = true,
         startedAt = s.startedAt,
         pausedMs = s.pauses.sumOf { p -> p.to?.let { (it - p.from.coerceAtLeast(s.startedAt)).coerceAtLeast(0) } ?: 0L },
@@ -255,3 +256,6 @@ fun ActiveWorkout.handle(cmd: WatchCommand, unit: WeightUnit) {
         else -> {}
     }
 }
+
+/** Stores what the watch measured with the workout it belongs to, if that one is saved (see [Repository.saveWatchHeart]). */
+suspend fun Repository.saveWatchHeart(h: app.stronger.wearlink.WatchHeart): Boolean = saveWatchHeart(h.startedAt, h.min, h.avg, h.max)

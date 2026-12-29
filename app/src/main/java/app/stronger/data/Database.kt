@@ -97,7 +97,11 @@ data class WorkoutEntity(
     val startedAt: Long,
     val endedAt: Long,
     val templateId: Long? = null,
-    /** Heart rate during the workout (bpm) from Health Connect, preferring a wearable's; filled in by HealthSync.collectDaily. */
+    /**
+     * Heart rate during the workout (bpm): what the watch app measured, saved when the workout is
+     * (Repository.saveWatchHeart), or Health Connect's samples, preferring a wearable's, which
+     * HealthSync.collectDaily fills in and which replace the watch's when there are any.
+     */
     val heartRateMin: Long? = null,
     val heartRateAvg: Long? = null,
     val heartRateMax: Long? = null,
@@ -510,6 +514,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workouts WHERE startedAt >= :from OR heartRateAvg IS NULL AND :all")
     suspend fun forHeartRate(from: Long, all: Boolean): List<WorkoutEntity>
+
+    @Query("SELECT * FROM workouts WHERE startedAt = :startedAt LIMIT 1")
+    suspend fun startedAt(startedAt: Long): WorkoutEntity?
 
     @Query("UPDATE workouts SET heartRateMin = :min, heartRateAvg = :avg, heartRateMax = :max WHERE id = :id")
     suspend fun setHeartRate(id: Long, min: Long?, avg: Long?, max: Long?)

@@ -18,6 +18,7 @@ robolectric = "4.16"
 testCore = "1.7.0"
 roborazzi = "1.82.0"
 wearCompose = "1.7.2"
+healthServices = "1.1.0"
 playServicesWearable = "20.0.1"
 
 [libraries]
@@ -44,6 +45,7 @@ androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref =
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "playServicesWearable" }
+androidx-health-services = { group = "androidx.health", name = "health-services-client", version.ref = "healthServices" }
 androidx-wear-compose-material3 = { group = "androidx.wear.compose", name = "compose-material3", version.ref = "wearCompose" }
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearCompose" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

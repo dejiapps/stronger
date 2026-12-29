@@ -276,4 +276,43 @@ class WatchAppTest {
         showUpdate(NoSelfUpdate(UpdateScreen(WatchUpdateStep.INSTALLING)), FakePhone(sampleWorkout()))
         compose.onNodeWithText("Updating").assertDoesNotExist()
     }
+
+    private fun showHeart(heart: NoHeartRate, phone: FakePhone = FakePhone(sampleWorkout().copy(heart = true, startedAt = NOW - 60_000))) {
+        compose.setContent { WatchApp(phone, clock = { NOW }, heart = heart) }
+        settle()
+    }
+
+    @Test fun theHeartRateShowsBesideTheTime() {
+        val heart = NoHeartRate(bpm = 128)
+        showHeart(heart)
+        compose.onNodeWithContentDescription("Heart rate 128").assertExists()
+        compose.onNodeWithText("Done").assertExists()
+        heart.bpm.value = null
+        settle()
+        compose.onNodeWithContentDescription("Heart rate", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun measuringIsAskedAboutOnceAndANoIsTaken() {
+        val heart = NoHeartRate(asking = true)
+        showHeart(heart)
+        compose.onNodeWithText("Heart rate").assertExists()
+        tapExactly("Not now")
+        assertEquals(listOf("decline"), heart.answers)
+        // The workout is there as ever.
+        compose.onNodeWithText("Done").assertExists()
+        compose.onNodeWithText("Heart rate").assertDoesNotExist()
+    }
+
+    @Test fun aYesGoesOnToAndroidsQuestion() {
+        val heart = NoHeartRate(asking = true)
+        showHeart(heart)
+        tapExactly("Allow")
+        assertEquals(listOf("allow"), heart.answers)
+    }
+
+    @Test fun nothingIsAskedWithoutAWorkout() {
+        showHeart(NoHeartRate(asking = true), FakePhone(null, starts = sampleStarts))
+        compose.onNodeWithText("Heart rate").assertDoesNotExist()
+        compose.onNodeWithText("Start a workout").assertExists()
+    }
 }
