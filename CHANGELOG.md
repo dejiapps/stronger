@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.28 (2026-12-29)
+
+Wear OS: start a workout from the watch (the program's next day, a template or an empty workout), and pause, finish or cancel it there, with a summary afterwards. Install stronger-wear-X.Y.Z.apk on the watch to get it.
+
 ## 1.0.27 (2026-12-29)
 
 Wear OS: each release now includes the watch app (stronger-wear-X.Y.Z.apk), signed to work with this app. Install it on a Wear OS 6 or newer watch over adb; it shows the next set, lets you change weight and reps, tick sets and run the rest timer from your wrist.
