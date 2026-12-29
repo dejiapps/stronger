@@ -12,7 +12,7 @@ The phone tests live in `e2e/flows/`, one Maestro flow per test (`NN-name.yaml`)
   The tests are spread over up to 15 emulators by the times in `durations.txt`, which boot while the
   APKs are still building. A push to `master`
   with exactly the files its pull request passed with isn't tested again (nor is the release commit on top). The phone tests
-  run only when something changed that goes into the app or into them: `app/`, `gradle/` and the root
+  run only when something changed that goes into the app or into them: `app/`, `wearlink/`, `gradle/` and the root
   Gradle files, `e2e/` (not this file) or `e2e.yml`. A change to the server alone (`cloud/worker/`,
   `cloud/migrations/`) runs tests 09, 20 and 25, which use it. Changes to scripts, documents, other
   workflows or the rest of `cloud/` get just the unit and cloud tests.

@@ -40,6 +40,12 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - Focus metrics: pick per exercise what to watch (volume total/best set/average, top weight, best est. 1RM, total/most/average reps, total/longest/average time, distance), shown as chips beside the exercise in live workouts, workout history and the exercise page, with the % change since last session. Warm-ups don't count. Defaults to volume (reps for bodyweight/assisted, time for timed, distance for cardio).
 - Finishing shows a celebration screen with duration, volume, sets and new records.
 
+**Watch** (Wear OS)
+- A remote for the workout running on the phone, which stays in your pocket or bag: the watch app shows the exercise you're on and its next set ("Set 3 of 4") with the weight and reps the phone would fill in. Tap a number and change it with − and +, or by turning the crown or bezel, then tap Done. The set is ticked on the phone, so blanks, records and the rest timer behave exactly as they do there.
+- While you rest, the watch counts down with −15, +15 and Skip, and buzzes when the rest is over.
+- Swipe sideways for the other exercises. Tap "Set 3 of 4" for the list of an exercise's sets, where a ticked set can be unticked and a set added. Timed and cardio sets can be ticked from the watch but only changed on the phone.
+- Nothing is stored on the watch, and a workout is started and finished on the phone. See [Watch app](#watch-app) for installing it.
+
 **Exercises**
 - 155 built-in exercises, named like Strong's ("Bench Press (Barbell)"), plus your own custom ones.
 - New exercises fill in their body part and category from the name, offline and by fixed rules: the category from obvious words (Cable, Dumbbell, Smith…), the body part from exercises sharing a word ("Cable Fly" → Chest). Correcting a guess teaches it the new word for next time.
@@ -73,7 +79,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 Requires JDK 21 and the Android SDK (compileSdk 37). The phone needs Android 13+.
 
 ```bash
-scripts/check.sh                                   # schema guard, unit tests, debug build
+scripts/check.sh                                   # schema guard, unit tests, debug builds (phone and watch)
 ./gradlew assembleRelease --no-daemon              # release APK
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
@@ -81,6 +87,23 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 The app installs as `com.dejiapps.stronger`. A debug build (`./gradlew assembleDebug`) installs next to it as `com.dejiapps.stronger.debug`, named "Stronger Debug"; the Kotlin package is `app.stronger` in both.
 
 Low-memory settings (`--no-daemon`, 2 workers, 1.5 GB heap) are in `gradle.properties`; point Gradle at JDK 21 with `org.gradle.java.home` in `~/.gradle/gradle.properties` if it isn't the default. The release build is signed with the debug key so it installs locally, unless a gitignored `keystore.properties` exists, in which case it uses that release key ([docs/release-signing.md](docs/release-signing.md)).
+
+## Watch app
+
+`wear/` is the Wear OS app (Wear OS 6 and up, built for Wear OS 7; Compose Material 3 for Wear OS). `wearlink/` is the small plain-Kotlin module that both apps share: the workout as the watch sees it and the taps it sends back. The phone publishes the live workout as a data item on the Wearable Data Layer and the watch answers with messages, both carried by Google Play services while the two are in reach of each other.
+
+Android only joins a phone app and a watch app that have **the same application id and the same signing key**. So a watch app built here talks to a phone app built here: the debug pair (`com.dejiapps.stronger.debug`, both signed with this computer's debug key), or the release pair on a computer that has the release key. A watch app built here does not talk to the phone app installed from a GitHub release, which is signed with the release key; releases don't carry a watch APK yet.
+
+With the watch on the same Wi-Fi, turn on *Settings → Developer options → Wireless debugging* on it (tap *Settings → System → About → Versions → Build number* seven times to get Developer options) and pair once:
+
+```bash
+adb pair 192.168.1.50:41234                        # the address and code under "Pair new device" on the watch
+adb connect 192.168.1.50:5555                      # the address on the Wireless debugging screen
+./gradlew :wear:assembleDebug :app:assembleDebug --no-daemon
+adb -s 192.168.1.50:5555 install -r wear/build/outputs/apk/debug/wear-debug.apk
+adb -s <phone> install -r app/build/outputs/apk/debug/app-debug.apk
+scripts/watch-screenshot.sh --help                 # a PNG of any watch screen on a made-up workout, no watch needed
+```
 
 ## Layout
 
@@ -91,6 +114,9 @@ app/src/main/java/app/stronger/
   health/    HealthSync (Health Connect read/write) and the privacy screen it links to
   service/   WorkoutService: foreground notification / Live Update and rest alerts; RestBubble: the floating rest timer
   ui/        Navigation, theme, formatting, charts and one package per tab
+  watch/     What the watch app is shown of the live workout, and what its taps do
+wear/        The Wear OS app (see Watch app)
+wearlink/    What the phone and the watch say to each other, shared by both
 ```
 
 ## Cloud

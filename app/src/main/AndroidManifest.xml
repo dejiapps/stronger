@@ -90,6 +90,16 @@
                 android:value="Live workout tracking with rest timer" />
         </service>
 
+        <!-- What was tapped on the watch app (wear/): tick a set, add one, change the rest. -->
+        <service
+            android:name=".watch.WatchListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/command" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".service.GoalReminderReceiver"
             android:exported="false">

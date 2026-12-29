@@ -264,6 +264,7 @@ class WorkoutService : Service() {
         val s = container.settings.current()
         if (s.timerVibrate) vibrate(longArrayOf(0, 250, 120, 250, 120, 450))
         if (s.timerSound) chime.play()
+        if (s.timerVibrate) container.watch.restOver()
         nm.notify(
             ALERT_ID,
             Notification.Builder(this, ALERT_CHANNEL)

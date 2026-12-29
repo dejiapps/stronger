@@ -49,7 +49,7 @@ if [ "$GITHUB_EVENT_NAME" = push ] && [ "$BEFORE" != "$(git rev-parse HEAD^1)" ]
 echo "$changed" >&2
 # What goes into the app or the phone tests, less the two files there that don't.
 if [ -n "$changed" ] && ! grep -vxE 'gradle/maven-mirror\.init\.gradle|e2e/README\.md' <<<"$changed" |
-  grep -qE '^(unknown$|app/|gradle/|e2e/|\.github/actions/build-apk/|(\.github/workflows/e2e\.yml|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradlew[^/]*)$)'; then
+  grep -qE '^(unknown$|app/|wearlink/|gradle/|e2e/|\.github/actions/build-apk/|(\.github/workflows/e2e\.yml|build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradlew[^/]*)$)'; then
   if grep -qE '^cloud/(worker|migrations)/' <<<"$changed"; then
     echo "tests=09 20 25"
     say "Of the app and its phone tests nothing changed, but the server did: phone tests 09, 20 and 25 only."

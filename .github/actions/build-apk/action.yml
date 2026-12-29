@@ -1,4 +1,5 @@
 # Builds app-e2e.apk or app-release.apk (signed with the debug key), for e2e.yml and warm-caches.yml.
+# The phone app only: the watch app (wear/) isn't part of it, and is built by e2e.yml's unit job.
 #
 # Three caches, from the best case to the worst:
 # - the APK itself, when nothing that goes into it changed
@@ -23,7 +24,7 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: app/build/outputs/apk/${{ inputs.variant }}
-        key: apk-${{ inputs.variant }}-${{ hashFiles('app/**', 'gradle/**', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/actions/build-apk/**') }}
+        key: apk-${{ inputs.variant }}-${{ hashFiles('app/**', 'wearlink/**', 'gradle/**', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/actions/build-apk/**') }}
     - name: Set up Java 21
       if: steps.apk.outputs.cache-hit != 'true'
       uses: actions/setup-java@v4
@@ -41,6 +42,7 @@ runs:
         path: |
           .gradle
           app/build
+          wearlink/build
           ~/.gradle/caches/*/cc-keystore
           ~/.gradle/caches/*/dependencies-accessors
           ~/.gradle/caches/*/kotlin-dsl
@@ -57,7 +59,7 @@ runs:
       run: |
         mkdir -p ~/.gradle/init.d && cp gradle/maven-mirror.init.gradle ~/.gradle/init.d/
         rm -rf app/build/outputs app/build/reports
-        ./gradlew "assemble${VARIANT^}" -x "lintVital${VARIANT^}" -PslimIcons --no-daemon --configuration-cache \
+        ./gradlew ":app:assemble${VARIANT^}" -x "lintVital${VARIANT^}" -PslimIcons --no-daemon --configuration-cache \
           -Dorg.gradle.workers.max=4 "-Dorg.gradle.jvmargs=-Xms6g -Xmx10g -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m"
     - name: Hand over the APK
       uses: actions/upload-artifact@v4
@@ -80,6 +82,7 @@ runs:
         path: |
           .gradle
           app/build
+          wearlink/build
           ~/.gradle/caches/*/cc-keystore
           ~/.gradle/caches/*/dependencies-accessors
           ~/.gradle/caches/*/kotlin-dsl
