@@ -22,6 +22,7 @@ import app.stronger.service.GoalReminder
 import app.stronger.service.WorkoutService
 import app.stronger.ui.distanceUnit
 import app.stronger.update.Updater
+import app.stronger.watch.WatchLink
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -61,12 +62,14 @@ class AppContainer(private val app: Application) {
     val cloud = CloudSync(app, db, settings, onPulled = { repo.afterCloudChanges(it) })
     val toaster = Toaster()
     val updater = Updater(app, scope, toaster)
+    val watch = WatchLink(app, active, repo, settings)
 
     init {
         scope.launch { repo.seedIfNeeded(); repo.migrateRecords() }
         scope.launch { GoalReminder.schedule(app) }
         scope.launch { settings.settings.map { it.distanceUnit }.distinctUntilChanged().collect { distanceUnit = it } }
         cloud.start(scope)
+        watch.start(scope)
         scope.launch { cloud.results.collect { toaster.show(it.toast()) } }
         scope.launch {
             active.session.map { it != null }.distinctUntilChanged().collect { running ->

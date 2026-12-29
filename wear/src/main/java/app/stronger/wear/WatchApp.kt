@@ -1,0 +1,434 @@
+package app.stronger.wear
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.SwipeToDismissBox
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import app.stronger.wearlink.WatchAction
+import app.stronger.wearlink.WatchCommand
+import app.stronger.wearlink.WatchExercise
+import app.stronger.wearlink.WatchSet
+import app.stronger.wearlink.WatchTracking
+import app.stronger.wearlink.WatchWorkout
+import app.stronger.wearlink.describe
+import app.stronger.wearlink.stepped
+import app.stronger.wearlink.unitFor
+import app.stronger.wearlink.watchClock
+import app.stronger.wearlink.watchNumber
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.ceil
+
+/** How long "Can't reach the phone" stays up, and how long a tap waits for the phone's answer before it can be tapped again. */
+private const val NOTICE_MS = 4_000L
+
+/** How far the crown or bezel turns for one step of a number, in the pixels its events count in. */
+private const val ROTARY_STEP_PX = 48f
+
+/**
+ * The whole watch app: a remote for the workout running on the phone. Every screen fits a round screen from
+ * 192 dp up without scrolling (bar the list of sets), and everything can be done by touch; turning the
+ * crown or bezel, where a watch has one, changes the number that is picked out.
+ *
+ * [clock] is the time rests are counted against; tests hold it still.
+ */
+@Composable
+fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis) {
+    StrongerWatchTheme {
+        AppScaffold {
+            val loaded by link.loaded.collectAsStateWithLifecycle()
+            val workout by link.workout.collectAsStateWithLifecycle()
+            val w = workout
+            when {
+                w != null -> Workout(w, link, clock)
+                loaded -> NoWorkout()
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoWorkout() {
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Ring(Modifier.size(34.dp))
+        Spacer(Modifier.height(10.dp))
+        Text("No workout running", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(4.dp))
+        Text("Start one on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** The app icon's progress ring, three quarters full. */
+@Composable
+private fun Ring(modifier: Modifier = Modifier) {
+    CircularProgressIndicator(progress = { 0.75f }, modifier = modifier, strokeWidth = 5.dp, gapSize = 0.dp)
+}
+
+/** What a tap sends, and whether the last one got through. */
+private class Sender(val send: (WatchCommand) -> Unit, val failed: Boolean)
+
+@Composable
+private fun Workout(w: WatchWorkout, link: PhoneLink, clock: () -> Long) {
+    val scope = rememberCoroutineScope()
+    var failedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(failedAt) { if (failedAt != 0L) { delay(NOTICE_MS); failedAt = 0L } }
+    val sender = Sender(send = { c -> scope.launch { if (!link.send(c)) failedAt = System.nanoTime() } }, failed = failedAt != 0L)
+
+    /** The exercise whose list of sets is open, over everything else. */
+    var listOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    val listed = w.exercises.firstOrNull { it.key == listOf }
+    val now by produceState(clock(), w.restEndsAt, w.setTimer) {
+        while (w.restEndsAt != null || w.setTimer != null) { value = clock(); delay(200) }
+    }
+    val restLeft = w.restEndsAt?.let { it - now }?.takeIf { it > 0 }
+
+    if (listed != null) {
+        SwipeToDismissBox(onDismissed = { listOf = null }) { behind ->
+            if (behind) Box(Modifier.fillMaxSize()) else SetList(listed, w, sender)
+        }
+    } else if (restLeft != null) {
+        Rest(w, restLeft, sender)
+    } else if (w.exercises.isEmpty()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(w.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text("Add exercises on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    } else {
+        Exercises(w, now, sender, onList = { listOf = it })
+    }
+}
+
+/** One page per exercise, opening on the one that's next and turning to it again whenever the phone moves on. */
+@Composable
+private fun Exercises(w: WatchWorkout, now: Long, sender: Sender, onList: (Long) -> Unit) {
+    val nextIndex = w.exercises.indexOfFirst { it.key == w.nextExKey }
+    val pager = rememberPagerState(initialPage = nextIndex.coerceAtLeast(0)) { w.exercises.size }
+    var followed by rememberSaveable { mutableStateOf(w.nextExKey) }
+    LaunchedEffect(w.nextExKey) {
+        if (w.nextExKey != followed) {
+            followed = w.nextExKey
+            if (nextIndex >= 0) pager.animateScrollToPage(nextIndex)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(pager, key = { w.exercises.getOrNull(it)?.key ?: it }) { page ->
+            w.exercises.getOrNull(page)?.let { SetPage(it, w, now, sender, onList = { onList(it.key) }) }
+        }
+        if (w.exercises.size > 1) Dots(count = w.exercises.size, at = pager.currentPage, modifier = Modifier.align(Alignment.TopCenter).padding(top = scaled(27.dp)))
+    }
+}
+
+/** Which exercise this is of how many: the bottom edge, where a pager's dots usually go, belongs to the Done button. */
+@Composable
+private fun Dots(count: Int, at: Int, modifier: Modifier = Modifier) {
+    if (count > 9) return Text("${at + 1} / $count", modifier, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(modifier.semantics { contentDescription = "Exercise ${at + 1} of $count" }, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        repeat(count) { i ->
+            Box(Modifier.size(4.dp).clip(CircleShape).background(if (i == at) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
+        }
+    }
+}
+
+/** Sizes are drawn for the smallest round watch (192 dp) and grow with the screen. */
+@Composable
+private fun scaled(dp: Dp): Dp = dp * (LocalConfiguration.current.screenWidthDp / 192f).coerceIn(1f, 1.35f)
+
+/** An exercise's name on one line: a long one is set smaller before it is cut short. */
+@Composable
+private fun Name(name: String, base: TextStyle = MaterialTheme.typography.titleSmall) {
+    val style = base.copy(color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+    BasicText(
+        name, Modifier.padding(horizontal = scaled(26.dp)), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
+}
+
+private enum class Field { WEIGHT, REPS }
+
+/** An exercise's next set: its numbers, ready to change, and Done. Once every set is done, a way to add one. */
+@Composable
+private fun SetPage(ex: WatchExercise, w: WatchWorkout, now: Long, sender: Sender, onList: () -> Unit) {
+    val set = ex.nextSet
+    val lifted = ex.tracking == WatchTracking.WEIGHT_REPS || ex.tracking == WatchTracking.REPS
+    // A number is only sent once it's been changed here: one left alone is the phone's to fill in.
+    var weight by remember(set?.key) { mutableStateOf<Double?>(null) }
+    var reps by remember(set?.key) { mutableStateOf<Int?>(null) }
+    var field by remember(ex.key) { mutableStateOf(Field.REPS) }
+    // Done can't be tapped twice: the set changes when the phone answers, which starts this afresh.
+    var sent by remember(set?.key) { mutableStateOf(false) }
+    LaunchedEffect(sent, set?.key) { if (sent) { delay(NOTICE_MS); sent = false } }
+
+    val filled = set?.filled
+    val shownWeight = weight ?: filled?.weight ?: 0.0
+    val shownReps = reps ?: filled?.reps ?: 0
+    val picked = if (ex.tracking == WatchTracking.REPS) Field.REPS else field
+    val haptics = LocalHapticFeedback.current
+    fun step(n: Int) {
+        if (picked == Field.WEIGHT) weight = stepped(shownWeight, ex.step, n) else reps = (shownReps + n).coerceIn(0, 999)
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+    var turned by remember { mutableFloatStateOf(0f) }
+    val crown = if (set == null || !lifted) Modifier else Modifier
+        .requestFocusOnHierarchyActive()
+        .onRotaryScrollEvent { e ->
+            turned += e.verticalScrollPixels
+            while (abs(turned) >= ROTARY_STEP_PX) {
+                val way = if (turned > 0) 1 else -1
+                step(way)
+                turned -= way * ROTARY_STEP_PX
+            }
+            true
+        }
+        .focusable()
+
+    Box(Modifier.fillMaxSize().then(crown)) {
+        Column(Modifier.fillMaxSize().padding(top = scaled(34.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Name(ex.name)
+            val number = set?.let { ex.sets.indexOf(it) + 1 }
+            val where = when {
+                sender.failed -> "Can't reach the phone"
+                number == null -> if (ex.sets.isEmpty()) "No sets" else "All ${plural(ex.sets.size, "set")} done"
+                else -> (if (w.paused) "Paused · " else "") + "Set $number of ${ex.sets.size}" + (set.type.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")
+            }
+            Text(
+                "$where ›",
+                Modifier.clip(CircleShape).clickable(onClickLabel = "Show all sets", role = Role.Button, onClick = onList).padding(horizontal = 10.dp, vertical = scaled(4.dp)),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (sender.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(scaled(2.dp)))
+            when {
+                set == null -> {}
+                lifted -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(scaled(4.dp))) {
+                    StepButton("−", "Less") { step(-1) }
+                    if (ex.tracking == WatchTracking.WEIGHT_REPS) {
+                        Tile(watchNumber(shownWeight), unitFor(shownWeight, ex.unit), picked == Field.WEIGHT, scaled(56.dp)) { field = Field.WEIGHT }
+                        Tile("$shownReps", if (shownReps == 1) "rep" else "reps", picked == Field.REPS, scaled(48.dp)) { field = Field.REPS }
+                    } else {
+                        Tile("$shownReps", if (shownReps == 1) "rep" else "reps", true, scaled(72.dp)) {}
+                    }
+                    StepButton("+", "More") { step(1) }
+                }
+                else -> Timed(ex, set, w, now)
+            }
+        }
+        val timing = set != null && w.setTimer?.setKey == set.key
+        when {
+            set == null -> EdgeButton(
+                onClick = { sender.send(WatchCommand(WatchAction.ADD_SET, ex.key)) },
+                Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall, colors = ButtonDefaults.filledTonalButtonColors(),
+            ) { Text("Add set") }
+            else -> EdgeButton(
+                onClick = {
+                    sent = true
+                    sender.send(WatchCommand(WatchAction.TICK, ex.key, set.key, weight = weight.takeIf { ex.tracking == WatchTracking.WEIGHT_REPS }, reps = reps.takeIf { lifted }))
+                },
+                Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall,
+                // Nothing to log: no numbers here, and none the phone could fill in.
+                enabled = !sent && (timing || if (lifted) shownReps > 0 else filled?.isBlank == false),
+            ) { Text("Done") }
+        }
+    }
+}
+
+/** A number that can be picked out for − and + and the crown. */
+@Composable
+private fun Tile(value: String, unit: String, picked: Boolean, width: Dp, onPick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.width(width).height(scaled(52.dp)).clip(RoundedCornerShape(scaled(16.dp)))
+            .background(if (picked) colors.primaryContainer else colors.surfaceContainer)
+            .clickable(onClickLabel = "Change", onClick = onPick)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            value, maxLines = 1, color = if (picked) colors.onPrimaryContainer else colors.onSurface,
+            style = if (value.length > 4) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+        )
+        Text(unit, style = MaterialTheme.typography.labelSmall, color = if (picked) colors.onPrimaryContainer else colors.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun StepButton(sign: String, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.width(scaled(30.dp)).height(scaled(52.dp)).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Text(sign, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary) }
+}
+
+/** A timed or cardio set: shown as it would be logged, or the phone's stopwatch while it runs. Changed on the phone only. */
+@Composable
+private fun Timed(ex: WatchExercise, set: WatchSet, w: WatchWorkout, now: Long) {
+    val timer = w.setTimer?.takeIf { it.setKey == set.key }
+    val goal = ex.describe(set.filled, w.distanceUnit)
+    val elapsed = timer?.let { ((it.pausedAt ?: now) - it.startedAt) }
+    Spacer(Modifier.height(scaled(4.dp)))
+    Text(
+        when {
+            elapsed == null -> goal.ifEmpty { "—" }
+            elapsed < 0 -> "${ceil(-elapsed / 1000.0).toLong()}"
+            else -> watchClock(elapsed / 1000)
+        },
+        style = MaterialTheme.typography.displaySmall, color = if (timer != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1,
+    )
+    Text(
+        when {
+            elapsed == null -> if (goal.isEmpty()) "Enter it on your phone" else "Change it on your phone"
+            elapsed < 0 -> "Get ready"
+            timer.pausedAt != null -> "Paused"
+            else -> timer.targetSeconds?.let { "Goal ${watchClock(it.toLong())}" } ?: "Timing"
+        },
+        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+    )
+}
+
+/** The rest counting down inside its ring, with what comes after it. */
+@Composable
+private fun Rest(w: WatchWorkout, leftMs: Long, sender: Sender) {
+    val total = w.restTotalSeconds.coerceAtLeast(1) * 1000f
+    Box(Modifier.fillMaxSize()) {
+        // Open at the top, where the time is.
+        CircularProgressIndicator(
+            progress = { (leftMs / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxSize().padding(scaled(4.dp)),
+            startAngle = 295f, endAngle = 245f, strokeWidth = scaled(5.dp),
+        )
+        Column(Modifier.fillMaxSize().padding(top = scaled(34.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (sender.failed) "Can't reach the phone" else "Rest", style = MaterialTheme.typography.labelMedium, color = if (sender.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(scaled(2.dp)))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RestButton("−15", "15 seconds less") { sender.send(WatchCommand(WatchAction.REST_SUB)) }
+                Text(
+                    watchClock(ceil(leftMs / 1000.0).toLong()), Modifier.width(scaled(84.dp)), textAlign = TextAlign.Center, maxLines = 1,
+                    style = if (leftMs >= 600_000) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+                )
+                RestButton("+15", "15 seconds more") { sender.send(WatchCommand(WatchAction.REST_ADD)) }
+            }
+            Spacer(Modifier.height(scaled(4.dp)))
+            val next = w.nextExercise
+            val upNext = next?.nextSet?.let { set -> next.describe(set.filled, w.distanceUnit).ifEmpty { "Set ${next.sets.indexOf(set) + 1} of ${next.sets.size}" } }
+            Name(next?.name ?: "All sets done", MaterialTheme.typography.labelMedium)
+            if (upNext != null) Text(upNext, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        EdgeButton(onClick = { sender.send(WatchCommand(WatchAction.REST_SKIP)) }, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall) { Text("Skip") }
+    }
+}
+
+@Composable
+private fun RestButton(text: String, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(scaled(40.dp)).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1) }
+}
+
+/** Every set of an exercise: tap a ticked one to untick it, and add another at the end. */
+@Composable
+private fun SetList(ex: WatchExercise, w: WatchWorkout, sender: Sender) {
+    val state = rememberTransformingLazyColumnState()
+    val spec = rememberTransformationSpec()
+    ScreenScaffold(
+        scrollState = state,
+        edgeButton = {
+            EdgeButton(onClick = { sender.send(WatchCommand(WatchAction.ADD_SET, ex.key)) }, buttonSize = EdgeButtonSize.Small, colors = ButtonDefaults.filledTonalButtonColors()) { Text("Add set") }
+        },
+    ) { padding ->
+        TransformingLazyColumn(state = state, contentPadding = padding) {
+            item {
+                ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(if (sender.failed) "Can't reach the phone" else ex.name, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = if (sender.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            items(ex.sets.size, key = { ex.sets[it].key }) { i ->
+                val set = ex.sets[i]
+                val numbers = ex.describe(set.filled, w.distanceUnit).ifEmpty { "No numbers yet" }
+                val title = "${i + 1}${set.type.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()} · $numbers"
+                val modifier = Modifier.fillMaxWidth().transformedHeight(this, spec)
+                if (set.done) {
+                    FilledTonalButton(
+                        onClick = { sender.send(WatchCommand(WatchAction.UNTICK, ex.key, set.key)) }, modifier = modifier, transformation = SurfaceTransformation(spec),
+                        label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        secondaryLabel = { Text("Done · tap to undo", maxLines = 1) },
+                    )
+                } else {
+                    Button(
+                        onClick = {}, modifier = modifier, enabled = false, transformation = SurfaceTransformation(spec),
+                        label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        secondaryLabel = { Text(if (set == ex.nextSet) "Next" else "To do", maxLines = 1) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun plural(n: Int, word: String) = "$n ${if (n == 1) word else word + "s"}"

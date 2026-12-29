@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Unit tests + debug build, with the warning noise filtered out; then the data skill's tests and the cloud
+# Unit tests + debug builds (the phone app, the watch app in wear/ and what they share in wearlink/), with the
+# warning noise filtered out; then the data skill's tests and the cloud
 # tests (schema agreement etc.).
 # Low-memory flags live in gradle.properties; the JDK in ~/.gradle/gradle.properties.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 scripts/schema-guard.sh || exit $?
-scripts/gradle.sh testDebugUnitTest assembleDebug -q 2>&1 | { grep -v '^w: ' || true; } | tail -40
+scripts/gradle.sh testDebugUnitTest :wearlink:test assembleDebug -q 2>&1 | { grep -v '^w: ' || true; } | tail -40
 status=${PIPESTATUS[0]}
 # Again: the build is what rewrites the schema files.
 scripts/schema-guard.sh || { [ "$status" -eq 0 ] && status=1; }

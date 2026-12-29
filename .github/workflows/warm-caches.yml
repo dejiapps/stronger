@@ -7,7 +7,7 @@ name: Warm caches
 on:
   push:
     branches: [master]
-    paths: ['app/**', 'gradle/**', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/actions/build-apk/**', '.github/workflows/warm-caches.yml']
+    paths: ['app/**', 'wearlink/**', 'gradle/**', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/actions/build-apk/**', '.github/workflows/warm-caches.yml']
   schedule:
     - cron: '37 20 * * *' # GitHub drops a cache nobody used for a week
   workflow_dispatch:

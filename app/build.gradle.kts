@@ -157,6 +157,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.health.connect)
     implementation(libs.androidx.work.runtime)
+    // The watch app (wear/): what the two say to each other, and Play services to carry it.
+    implementation(project(":wearlink"))
+    implementation(libs.play.services.wearable)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
