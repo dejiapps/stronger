@@ -427,6 +427,19 @@ class Repository(private val db: AppDatabase, val settings: SettingsStore, priva
     /** Whether a workout that started at [startedAt] is already in history. */
     suspend fun isSaved(startedAt: Long) = workoutDao.idStartedAt(startedAt) != null
 
+    /**
+     * Stores the heart rate the watch app measured with the saved workout that began at [startedAt]; false
+     * when there is no such workout (still running, or cancelled) or nothing changes. It is not kept for
+     * good: once Health Connect has samples of its own for the workout (a band's, by default), the daily
+     * health collection writes those over it, as it does over its own earlier figures.
+     */
+    suspend fun saveWatchHeart(startedAt: Long, min: Int, avg: Int, max: Int): Boolean {
+        val w = workoutDao.startedAt(startedAt) ?: return false
+        if (w.heartRateMin == min.toLong() && w.heartRateAvg == avg.toLong() && w.heartRateMax == max.toLong()) return false
+        workoutDao.setHeartRate(w.id, min.toLong(), avg.toLong(), max.toLong())
+        return true
+    }
+
     suspend fun updateWorkout(id: Long, session: Session, endedAt: Long) {
         val w = workoutDao.get(id) ?: return
         val before = workoutDao.sets(id).map { it.exerciseId }

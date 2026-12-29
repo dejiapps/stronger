@@ -46,6 +46,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - Swipe sideways for the other exercises. Tap "Set 3 of 4" for the list of an exercise's sets, where a ticked set can be unticked and a set added. Timed and cardio sets can be ticked from the watch but only changed on the phone.
 - Start a workout from the watch: with none running it lists what the Workout tab would start, the program's next day (or the template that's up next) first, then your templates (the first 20), and "Empty" at the bottom edge for an empty workout. It starts on the phone exactly as it would there, also while Stronger is closed. A pool draws as many exercises as it's set to.
 - Finish it from the watch: swipe past the last exercise (the watch turns there by itself once every set is done) for the time so far, the sets done, Pause or Resume, Cancel and Finish. Finish and Cancel ask first, in the phone's words ("3 unfinished sets will be left out"). With nothing ticked there's nothing to finish, and a set that looks like a typo is left for the phone to ask about. Afterwards the watch shows the saved workout's duration, sets, volume and records for ten minutes, or until you tap Done.
+- Heart rate: while a workout runs, the watch measures your heart rate and shows it beside the time. The lowest, average and highest are saved with the workout and show on its page in History. The watch asks once whether to measure; say no and nothing else changes. See [Watch app](#watch-app) for when it measures and what it costs the battery.
 - Nothing is stored on the watch. See [Watch app](#watch-app) for installing it; after that the phone keeps it up to date.
 
 **Exercises**
@@ -106,6 +107,14 @@ Android only joins a phone app and a watch app that have **the same application 
 - A debug phone app can't use a release (another id). It sends `stronger-wear-update.apk` from its own files folder (`Android/data/com.dejiapps.stronger.debug/files/`) if there is one, which is how the path is tried: `adb push` a debug watch build with a higher `versionCode` there.
 
 An older watch app keeps working with a newer phone app in the meantime. The two only offer what the other side can do: a watch app from 1.0.27 goes on logging sets with a newer phone app, and a newer watch app with a phone still on 1.0.27 says to start a workout on the phone and has no page for finishing.
+
+**Heart rate.** With a workout running and the watch app on screen, the watch starts a Health Services exercise in a foreground service (type `health`), which keeps the sensor going with the screen off; Health Services batches the readings while the watch sleeps. It needs Android 16's `READ_HEART_RATE` permission, asked for once after a plain question; a no, there or in Android's own dialog, is final until you allow it in the watch's settings. Things to know:
+
+- Measuring starts when the watch app is **opened** during a workout, not by itself: Android doesn't let a health service start from the background. Open the app once per workout (starting the workout from the watch does it).
+- It stops when the workout is finished or cancelled on either side, when another app starts an exercise, and at the latest five hours after it began, so a watch that lost its phone doesn't measure all night. After a watch restart it isn't running; opening the app with the workout still going picks up where it left off.
+- The watch keeps only the lowest, the highest and the running mean, and hands them to the phone every half minute and at the end (a data item, so they arrive later if the phone was out of reach). The phone saves them with the workout when it is finished, from the watch or the phone.
+- If Health Connect has heart rate samples of its own for the workout (a band's, say), the phone's daily health collection writes those over the watch's figures, as it always has for a workout's heart rate. Without Health Connect data the watch's figures stay.
+- A phone app from before this (1.0.29 or older) doesn't ask for heart rate, and the watch then measures nothing.
 
 With the watch on the same Wi-Fi, turn on *Settings → Developer options → Wireless debugging* on it (tap *Settings → System → About → Versions → Build number* seven times to get Developer options) and pair once:
 

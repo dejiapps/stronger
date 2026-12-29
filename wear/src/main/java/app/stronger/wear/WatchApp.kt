@@ -66,6 +66,11 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.SwipeToDismissBox
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TimeText
+import androidx.wear.compose.material3.TimeTextDefaults
+import androidx.wear.compose.material3.timeTextCurvedText
+import androidx.wear.compose.material3.timeTextSeparator
+import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.stronger.wearlink.WatchAction
@@ -104,9 +109,11 @@ private const val ROTARY_STEP_PX = 48f
  * [clock] is the time rests are counted against; tests hold it still.
  */
 @Composable
-fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis, update: SelfUpdate = NoSelfUpdate()) {
+fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis, update: SelfUpdate = NoSelfUpdate(), heart: HeartRate = NoHeartRate()) {
     StrongerWatchTheme {
-        AppScaffold {
+        val bpm by heart.bpm.collectAsStateWithLifecycle()
+        val asking by heart.asking.collectAsStateWithLifecycle()
+        AppScaffold(timeText = { HeartAndTime(bpm) }) {
             val loaded by link.loaded.collectAsStateWithLifecycle()
             val workout by link.workout.collectAsStateWithLifecycle()
             val starts by link.starts.collectAsStateWithLifecycle()
@@ -135,6 +142,8 @@ fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis, upd
             when {
                 // A workout comes first: the update waits, or carries on behind it.
                 u != null && w == null -> Updating(u, update)
+                // Once, the first time a workout shows: whether to measure heart rate at all.
+                w != null && asking -> HeartAsk(heart)
                 w != null -> Workout(w, sender, clock, onFinish = { saving = true })
                 !loaded -> {}
                 saving -> Waiting("Saving…")
@@ -156,6 +165,39 @@ private fun NoWorkout() {
         Text("No workout running", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text("Start one on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** The time at the top of every screen, with the heart rate before it while a workout is being measured. */
+@Composable
+private fun HeartAndTime(bpm: Int?) {
+    if (bpm == null) TimeText()
+    else {
+        val plain = TimeTextDefaults.timeTextStyle()
+        val red = plain.copy(color = MaterialTheme.colorScheme.error)
+        TimeText(Modifier.semantics { contentDescription = "Heart rate $bpm" }) { time ->
+            curvedText("♥ $bpm", style = red)
+            timeTextSeparator(plain)
+            timeTextCurvedText(time, plain)
+        }
+    }
+}
+
+/** Asked once, before Android's own question: a no here or there is not asked about again. */
+@Composable
+private fun HeartAsk(heart: HeartRate) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().padding(top = scaled(30.dp), start = scaled(20.dp), end = scaled(20.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Heart rate", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(scaled(2.dp)))
+            Text("Measure it during workouts and save it with them on your phone?", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(scaled(2.dp)))
+            Pill("Not now", onClick = heart::decline)
+        }
+        EdgeButton(onClick = heart::allow, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall) { Text("Allow") }
     }
 }
 

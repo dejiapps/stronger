@@ -98,6 +98,11 @@
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/command" />
             </intent-filter>
+            <!-- The heart rate the watch measured during a workout. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/heart" />
+            </intent-filter>
         </service>
 
         <receiver

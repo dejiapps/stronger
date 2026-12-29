@@ -5,6 +5,10 @@
 
     <!-- The buzz when a rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Heart rate during a workout (HeartRate.kt): the sensor, and a service that keeps measuring with the screen off. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <!-- Installing its own update, which the phone sends (SelfUpdate.kt): no store carries this app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
@@ -39,6 +43,11 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/rest-over" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".HeartService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
 
         <!-- The phone sends a newer watch app. -->
         <service
