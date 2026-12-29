@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.26 (2026-12-29)
+
+Wear OS: the phone can now show the live workout on a watch and take its taps for finishing sets and the rest timer. The watch app itself is not in this release yet.
+
 ## 1.0.25 (2026-12-28)
 
 New app icon: a weight plate inside a violet progress ring, with a themed version for Android's themed icons.
