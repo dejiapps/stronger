@@ -54,7 +54,12 @@ class Screenshot : AppUi() {
         val container = ApplicationProvider.getApplicationContext<StrongerApp>().container
         settle()
         var seeded = false
-        CoroutineScope(Dispatchers.Main).launch { sampleWorkouts(container); seeded = true }
+        CoroutineScope(Dispatchers.Main).launch {
+            sampleWorkouts(container)
+            // The newest workout as if the watch had measured it.
+            if (System.getenv("SHOT_HEART") == "1") container.repo.workouts.first().maxByOrNull { it.startedAt }?.let { container.repo.saveWatchHeart(it.startedAt, 92, 124, 158) }
+            seeded = true
+        }
         while (!seeded) settle(1)
         if (System.getenv("SHOT_UPDATE") == "1") saveNewerRelease(container)
         System.getenv("SHOT_WATCH")?.takeIf { it.isNotEmpty() }?.let { pairWatch(container, it) }

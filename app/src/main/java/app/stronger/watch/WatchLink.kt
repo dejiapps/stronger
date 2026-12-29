@@ -10,6 +10,10 @@ import app.stronger.service.WorkoutService
 import app.stronger.data.suspiciousSets
 import kotlinx.coroutines.flow.first
 import app.stronger.wearlink.WatchCommand
+import app.stronger.wearlink.WatchHeart
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataEventBuffer
 import app.stronger.wearlink.WatchPaths
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
@@ -38,7 +42,10 @@ class WatchLink(private val context: Context, private val active: ActiveWorkout,
      */
     private var unavailable = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS
 
+    private var scope: CoroutineScope? = null
+
     fun start(scope: CoroutineScope) {
+        this.scope = scope
         scope.launch {
             combine(
                 active.session, active.previous, repo.exerciseIndex,
@@ -63,11 +70,25 @@ class WatchLink(private val context: Context, private val active: ActiveWorkout,
                 val workout = repo.workout(done.id).first() ?: return@collect
                 val exercises = repo.exerciseIndex.first()
                 put(WatchPaths.SUMMARY, watchSummary(workout, repo.workoutSets(done.id).first(), exercises::get, settings.current().unit).encode())
+                saveHeartRate()
             }
         }
     }
 
     private var hadWorkout = false
+
+    /**
+     * Saves what the watch measured with the workout just finished, from the watch or from here. The
+     * watch's last word may come later still, and is then saved by [WatchListenerService].
+     */
+    private fun saveHeartRate() = play {
+        val uri = Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(WatchPaths.HEART).build()
+        Wearable.getDataClient(context).getDataItems(uri, DataClient.FILTER_LITERAL).addOnSuccessListener { items ->
+            val reports = items.mapNotNull { WatchHeart.decode(it.data) }
+            items.release()
+            scope?.launch { reports.forEach { repo.saveWatchHeart(it) } }
+        }
+    }
 
     /** Sets the data item at [path], or deletes it for null. */
     private fun put(path: String, bytes: ByteArray?) = play {
@@ -100,6 +121,14 @@ private val NO_WEAR = setOf(ConnectionResult.API_UNAVAILABLE, CommonStatusCodes.
  * be started from the watch while the phone is in a pocket with Stronger closed.
  */
 class WatchListenerService : WearableListenerService() {
+    /** The heart rate the watch measured: its last figures can arrive after the workout was saved, even with Stronger closed. */
+    override fun onDataChanged(events: DataEventBuffer) {
+        val reports = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == WatchPaths.HEART }.mapNotNull { WatchHeart.decode(it.dataItem.data) }
+        if (reports.isEmpty()) return
+        val c = container
+        c.scope.launch { reports.forEach { c.repo.saveWatchHeart(it) } }
+    }
+
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WatchPaths.COMMAND) return
         val cmd = WatchCommand.decode(event.data) ?: return

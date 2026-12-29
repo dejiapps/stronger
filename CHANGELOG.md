@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.30 (2026-12-29)
+
+Wear OS: the watch measures your heart rate during a workout, shows it beside the time, and the phone saves the lowest, average and highest with the workout. The watch asks for permission once. Update the watch app from Settings > About > Watch app.
+
 ## 1.0.29 (2026-12-29)
 
 Wear OS: update the watch app from the phone. Settings > About > Watch app sends the new version to the watch, which installs it; allow Stronger to install apps on the watch the first time. A watch on 1.0.28 or older needs this version installed over adb once.

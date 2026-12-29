@@ -72,6 +72,8 @@ android {
 dependencies {
     implementation(project(":wearlink"))
     implementation(libs.play.services.wearable)
+    // Heart rate during a workout (HeartRate.kt).
+    implementation(libs.androidx.health.services)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 

@@ -14,6 +14,7 @@ import app.stronger.data.SetType
 import app.stronger.data.WeightUnit
 import app.stronger.wearlink.WatchAction
 import app.stronger.wearlink.WatchCommand
+import app.stronger.wearlink.WatchHeart
 import app.stronger.wearlink.WatchStart
 import app.stronger.wearlink.WatchStartList
 import app.stronger.wearlink.WatchSummary
@@ -342,6 +343,25 @@ class WatchTest {
         // A second Finish, arriving late, finds nothing to do.
         send(WatchAction.FINISH)
         assertEquals(1, env.repo.workoutCount())
+    }
+
+    @Test fun theWatchsHeartRateIsSavedWithTheWorkout() = runBlocking {
+        start(lift(1, bench, todo(10)))
+        val startedAt = active.session.value!!.startedAt
+        assertTrue("the phone asks the watch to measure", snapshot(active.session.value!!).heart)
+        val measured = WatchHeart(startedAt, min = 92, avg = 124, max = 158, count = 600)
+        assertFalse("not while the workout is still running: there is nothing to save it with", env.repo.saveWatchHeart(measured))
+        active.handle(WatchCommand(WatchAction.TICK, 1, 10), WeightUnit.KG)
+        val id = active.finish()!!.id
+        assertNull(env.repo.workout(id).first()!!.heartRateAvg)
+        assertTrue(env.repo.saveWatchHeart(measured))
+        val saved = env.repo.workout(id).first()!!
+        assertEquals(listOf(92L, 124L, 158L), listOf(saved.heartRateMin, saved.heartRateAvg, saved.heartRateMax))
+        assertFalse("the same figures again change nothing", env.repo.saveWatchHeart(measured))
+        // The watch's last word, a few readings later.
+        assertTrue(env.repo.saveWatchHeart(measured.copy(avg = 125, max = 160, count = 620)))
+        assertEquals(160L, env.repo.workout(id).first()!!.heartRateMax)
+        assertFalse("another workout's figures", env.repo.saveWatchHeart(measured.copy(startedAt = startedAt + 1)))
     }
 
     @Test fun aSetThatLooksLikeATypoIsLeftForThePhoneToAskAbout() {
