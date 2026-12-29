@@ -6,19 +6,24 @@
 # When a computer with the key runs `scripts/release.sh --publish` itself, it pushes master and the tag together: the
 # master run sees the tag and stops, and the tag run skips publishing if that computer has already done it.
 #
-# The unit tests, lint and the APK run next to the end-to-end tests; publish waits for all of them, and is
-# the only job that sees the signing key: until then the APK carries the debug key.
+# The unit tests, lint and the APKs run next to the end-to-end tests; publish waits for all of them, and is
+# the only job that sees the signing key: until then the APKs carry the debug key.
+#
+# A release has two files: the phone app (stronger-X.Y.Z.apk) and the watch app (stronger-wear-X.Y.Z.apk),
+# with one version, one application id and one key, or the two can't talk to each other. The phone app's
+# updater takes the first only (updateApk in data/Updates.kt); the watch app is installed over adb (README).
 #
 # Afterwards test 23 has the previous release update itself to this one through the app. Its emulator
 # starts with everything else and waits for the release to be out.
 #
-# The APK is signed with the key in these repository secrets (docs/release-signing.md):
+# Both APKs are signed with the key in these repository secrets (docs/release-signing.md):
 #   STRONGER_KEYSTORE_BASE64   the keystore file, base64
 #   STRONGER_STORE_PASSWORD    keystore password
 #   STRONGER_KEY_ALIAS         key alias
 #   STRONGER_KEY_PASSWORD      key password
 # The run refuses to publish an APK whose certificate differs from the previous release's,
-# because the phone can't install it over its copy without erasing the app's data.
+# because the phone can't install it over its copy without erasing the app's data, or a watch app
+# whose certificate differs from the phone app's.
 name: Release
 
 on:
@@ -108,7 +113,7 @@ jobs:
         run: |
           scripts/schema-guard.sh
           # No build cache: a cached KSP run doesn't write the schema files the guard looks at.
-          ./gradlew testDebugUnitTest :wearlink:test :app:lintVitalRelease -PtestForks=3 --no-daemon --no-configuration-cache --no-build-cache -Dorg.gradle.workers.max=4 "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m"
+          ./gradlew testDebugUnitTest :wearlink:test :app:lintVitalRelease :wear:lintVitalRelease -PtestForks=3 --no-daemon --no-configuration-cache --no-build-cache -Dorg.gradle.workers.max=4 "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m"
           scripts/schema-guard.sh
 
   apk:
@@ -132,15 +137,18 @@ jobs:
       - name: Use the Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp gradle/maven-mirror.init.gradle ~/.gradle/init.d/
       # From scratch, unlike the APKs of a pull request. The flags are explained in .github/actions/build-apk.
-      - name: Build the APK
+      - name: Build the APKs
         run: |
-          ./gradlew :app:assembleRelease -x lintVitalRelease --no-daemon --no-configuration-cache --no-build-cache -PslimIcons \
+          ./gradlew :app:assembleRelease :wear:assembleRelease -x :app:lintVitalRelease -x :wear:lintVitalRelease --no-daemon --no-configuration-cache --no-build-cache -PslimIcons \
             -Dorg.gradle.workers.max=4 "-Dorg.gradle.jvmargs=-Xms6g -Xmx10g -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=512m"
           scripts/schema-guard.sh
+          # Side by side in one folder, so the artifact holds the two files and no folders.
+          mkdir "$RUNNER_TEMP/apks"
+          cp app/build/outputs/apk/release/app-release.apk wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/apks/"
       - uses: actions/upload-artifact@v4
         with:
           name: release-apk-debug-key-${{ github.run_attempt }}
-          path: app/build/outputs/apk/release/app-release.apk
+          path: ${{ runner.temp }}/apks/*.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -174,7 +182,7 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/apk
 
-      - name: Sign it with the release key
+      - name: Sign them with the release key
         if: steps.existing.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.STRONGER_KEYSTORE_BASE64 }}
@@ -187,16 +195,19 @@ jobs:
           done
           ks="$RUNNER_TEMP/release.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
-          mkdir -p app/build/outputs/apk/release
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          # The schemes Gradle's own signing uses for this app.
-          "$apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false \
-            --out app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/app-release.apk"
+          # The phone app, then the watch app: the same key, and the schemes Gradle's own signing uses for the phone app.
+          for apk in app wear; do
+            [ -f "$RUNNER_TEMP/apk/$apk-release.apk" ] || { echo "::error::the build left no $apk-release.apk"; rm "$ks"; exit 1; }
+            mkdir -p "$apk/build/outputs/apk/release"
+            "$apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false \
+              --out "$apk/build/outputs/apk/release/$apk-release.apk" "$RUNNER_TEMP/apk/$apk-release.apk" || { rm "$ks"; exit 1; }
+          done
           rm "$ks"
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Check the signing certificate
+      - name: Check the signing certificates
         if: steps.existing.outputs.skip != 'true'
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
@@ -204,12 +215,16 @@ jobs:
           new=$(cert app/build/outputs/apk/release/app-release.apk)
           [ -n "$new" ] || { echo "::error::could not read the APK's certificate"; exit 1; }
           echo "Certificate SHA-256: $new"
+          # The watch app only reaches a phone app signed with the same key.
+          watch=$(cert wear/build/outputs/apk/release/wear-release.apk)
+          [ "$watch" = "$new" ] || { echo "::error::the watch app's certificate ($watch) is not the phone app's"; exit 1; }
           # On its own line, so a failed call isn't taken to mean there is no earlier release.
           releases=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '.[].tagName') || { echo "::error::could not list the releases"; exit 1; }
           prev=$(grep -vx "$TAG" <<<"$releases" | head -1 || true)
           if [ -n "$prev" ]; then
-            gh release download "$prev" --pattern '*.apk' --dir "$RUNNER_TEMP/prev"
-            old=$(cert "$(ls "$RUNNER_TEMP"/prev/*.apk | head -1)")
+            # Its phone app: stronger-X.Y.Z.apk, not stronger-wear-X.Y.Z.apk.
+            gh release download "$prev" --pattern 'stronger-[0-9]*.apk' --dir "$RUNNER_TEMP/prev"
+            old=$(cert "$(ls "$RUNNER_TEMP"/prev/stronger-[0-9]*.apk | head -1)")
             [ "$new" = "$old" ] || { echo "::error::signed with a different key than $prev ($old); the phone could not update. Check the secrets."; exit 1; }
             echo "Same key as $prev."
           else
@@ -224,15 +239,19 @@ jobs:
             exit 0
           fi
           asset="stronger-$VERSION.apk"
+          watch_asset="stronger-wear-$VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$asset"
+          cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/$watch_asset"
           # The notes are this version's section of CHANGELOG.md, as release.sh wrote it.
           notes=$(awk -v v="$VERSION" '$0 ~ "^## "v" " { on = 1; next } on && /^## / { exit } on' CHANGELOG.md | sed '/./,$!d')
           [ -n "$notes" ] || notes="- Small fixes and improvements."
-          printf '%s\n\n<!-- changelog-end -->\n\nInstall `%s` on a phone running Android 13 or newer. The APK is not from the Play Store, so Android or Play Protect may ask you to confirm the install.\n' "$notes" "$asset" > "$RUNNER_TEMP/notes.md"
+          printf '%s\n\n<!-- changelog-end -->\n\nInstall `%s` on a phone running Android 13 or newer. The APK is not from the Play Store, so Android or Play Protect may ask you to confirm the install.\n\n`%s` is the watch app, for Wear OS 6 or newer: install it over adb (README, "Watch app"). It does not update itself.\n' "$notes" "$asset" "$watch_asset" > "$RUNNER_TEMP/notes.md"
           # On a master push there is no tag yet: --target creates it on this commit.
           from=(--target "$GITHUB_SHA")
           [ "$GITHUB_REF_TYPE" = tag ] && from=(--verify-tag)
-          gh release create "$TAG" "$RUNNER_TEMP/$asset" --title "Stronger $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${from[@]}"
+          # gh publishes the release once both files are up. GitHub lists a release's files by name, so the phone
+          # app comes first: the updaters of versions up to 1.0.26 take the first APK they see.
+          gh release create "$TAG" "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$watch_asset" --title "Stronger $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${from[@]}"
 
       - name: Remove the signing files
         if: always()

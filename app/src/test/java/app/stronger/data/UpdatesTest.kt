@@ -37,6 +37,17 @@ class UpdatesTest {
         assertEquals("v1.1.0", newerRelease(releases, "1.0.4")?.tag)
     }
 
+    @Test fun neverTakesTheWatchApp() {
+        val phone = apk("1.1.0")
+        val watch = GitHubAsset("stronger-wear-1.1.0.apk", "https://github.com/dejiapps/stronger/releases/download/v1.1.0/stronger-wear-1.1.0.apk", 2_000_000)
+        assertEquals(phone, updateApk(release("1.1.0", phone, watch)))
+        assertEquals(phone, updateApk(release("1.1.0", watch, phone)))
+        // A release with the watch app alone has nothing for the phone, so it isn't offered.
+        assertNull(updateApk(release("1.1.0", watch)))
+        assertNull(newerRelease(listOf(release("1.1.0", watch)), "1.0.4"))
+        assertEquals("v1.1.0", newerRelease(listOf(release("1.1.0", watch, phone)), "1.0.4")?.tag)
+    }
+
     @Test fun onlyTakesApksFromThisReposReleasesOverHttps() {
         val ok = apk("1.1.0")
         val elsewhere = listOf(

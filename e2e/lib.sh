@@ -166,12 +166,12 @@ release_tag() {
   sed -n "${n}p" <<<"$tags"
 }
 
-# download_release latest|previous <dir>  -> its APK, as published, in <dir>.
+# download_release latest|previous <dir>  -> its phone APK, as published, in <dir> (not the watch app's, stronger-wear-*).
 download_release() {
   local tag; tag=$(release_tag "$1")
   [ -n "$tag" ] || fail "no $1 release on GitHub"
   mkdir -p "$2"
-  gh release download "$tag" --repo "$E2E_REPO" --pattern '*.apk' --dir "$2" || fail "could not download the APK of $tag"
+  gh release download "$tag" --repo "$E2E_REPO" --pattern 'stronger-[0-9]*.apk' --dir "$2" || fail "could not download the APK of $tag"
 }
 
 # resign_apks <dir> <apk...>  -> <dir>/signed-1.apk, signed-2.apk, ... all signed with one new throwaway key.

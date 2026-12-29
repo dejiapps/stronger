@@ -92,13 +92,32 @@ Low-memory settings (`--no-daemon`, 2 workers, 1.5 GB heap) are in `gradle.prope
 
 `wear/` is the Wear OS app (Wear OS 6 and up, built for Wear OS 7; Compose Material 3 for Wear OS). `wearlink/` is the small plain-Kotlin module that both apps share: the workout as the watch sees it and the taps it sends back. The phone publishes the live workout as a data item on the Wearable Data Layer and the watch answers with messages, both carried by Google Play services while the two are in reach of each other.
 
-Android only joins a phone app and a watch app that have **the same application id and the same signing key**. So a watch app built here talks to a phone app built here: the debug pair (`com.dejiapps.stronger.debug`, both signed with this computer's debug key), or the release pair on a computer that has the release key. A watch app built here does not talk to the phone app installed from a GitHub release, which is signed with the release key; releases don't carry a watch APK yet.
+Android only joins a phone app and a watch app that have **the same application id and the same signing key**. So there are two pairs, and they don't mix:
+
+- **The released pair.** Every [release](https://github.com/dejiapps/stronger/releases) has two files with one version number: `stronger-X.Y.Z.apk` for the phone and `stronger-wear-X.Y.Z.apk` for the watch, both signed with the release key. This is the watch app that talks to the Stronger you use every day.
+- **The debug pair** (`com.dejiapps.stronger.debug`, "Stronger Debug"), built here and signed with this computer's debug key. It has its own data and sits next to the released pair on both devices.
+
+**The watch app does not update itself.** The phone app's updater updates the phone app only, so after a release install the new watch file by hand, as below. An older watch app keeps working with a newer phone app in the meantime.
 
 With the watch on the same Wi-Fi, turn on *Settings → Developer options → Wireless debugging* on it (tap *Settings → System → About → Versions → Build number* seven times to get Developer options) and pair once:
 
 ```bash
 adb pair 192.168.1.50:41234                        # the address and code under "Pair new device" on the watch
 adb connect 192.168.1.50:5555                      # the address on the Wireless debugging screen
+```
+
+To install the released watch app, or a newer one over it:
+
+```bash
+gh release download --repo dejiapps/stronger --pattern 'stronger-wear-*.apk'   # or download it from the release's page
+adb -s 192.168.1.50:5555 install -r stronger-wear-X.Y.Z.apk
+```
+
+`install -r` replaces an older copy; the watch app stores no data, so nothing is lost either way. It is refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) only when the watch already has a `com.dejiapps.stronger` signed with a different key, such as a release build made on a computer without the release key. Then, and only then, remove that copy first with `adb -s 192.168.1.50:5555 uninstall com.dejiapps.stronger`. The debug watch app has another id (`.debug`), so it never gets in the way and needn't be removed.
+
+To build and install the debug pair:
+
+```bash
 ./gradlew :wear:assembleDebug :app:assembleDebug --no-daemon
 adb -s 192.168.1.50:5555 install -r wear/build/outputs/apk/debug/wear-debug.apk
 adb -s <phone> install -r app/build/outputs/apk/debug/app-debug.apk

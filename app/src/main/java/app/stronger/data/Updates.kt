@@ -85,14 +85,19 @@ fun changesSince(releases: List<GitHubRelease>, current: String, newest: GitHubR
     return changelog(releases.filter { r -> !r.prerelease && AppVersion.parse(r.tag)?.let { it > from && it <= to } == true })
 }
 
-/** The release's APK, only when it's served from this repo's releases over https. */
+/**
+ * The release's phone APK ("stronger-1.2.3.apk"), only when it's served from this repo's releases over https.
+ * A release also carries the watch app ("stronger-wear-1.2.3.apk"): it has this app's id and key, so Android
+ * would install it over this one. It is never taken, wherever it stands among the files.
+ */
 fun updateApk(release: GitHubRelease): GitHubAsset? = release.assets.firstOrNull { a ->
-    a.name.endsWith(".apk", ignoreCase = true) &&
+    phoneApkName.matches(a.name) &&
         a.url.startsWith(ReleaseSource.DOWNLOAD_PREFIX) &&
         // Exactly "<tag>/<file>.apk" after the prefix: no "..", extra slashes or a second host.
         releaseFilePath.matches(a.url.substring(ReleaseSource.DOWNLOAD_PREFIX.length))
 }
 
+private val phoneApkName = Regex("""stronger-\d+(\.\d+)*\.apk""", RegexOption.IGNORE_CASE)
 private val releaseFilePath = Regex("""v?\d[\w.-]*/[\w-]+(\.[\w-]+)*\.apk""")
 
 /** Published releases, newest first, as changelog entries. Not prereleases: "1.2.0-beta" would show up as another 1.2.0. */

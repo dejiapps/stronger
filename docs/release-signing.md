@@ -79,7 +79,7 @@ created with the release. Claude cloud sessions can't push tags, so don't add a 
 means a pull request that changes `versionName` would release when merged, so the E2E checks fail one that
 changes it or `versionCode`: leave the version to `release.sh`.
 
-The workflow refuses to publish an APK whose certificate differs from the previous release's.
+The workflow refuses to publish an APK whose certificate differs from the previous release's. It signs the watch app (`stronger-wear-X.Y.Z.apk`) with the same key and refuses to publish if the two certificates differ, since a phone app and a watch app with different keys can't talk to each other.
 
 ## Releasing from your own computer (optional)
 

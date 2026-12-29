@@ -6,6 +6,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The phone app's version, read from its build file: a release carries both apps under one number, and
+// scripts/release.sh bumps it in that one place. A newer watch app then always installs over an older one.
+// Read through a provider, so Gradle's configuration cache notices a bump.
+val phoneBuild = providers.fileContents(rootProject.layout.projectDirectory.file("app/build.gradle.kts")).asText.get()
+fun phoneVersion(key: String) = Regex("(?m)^ *$key = \"?([^\"\\s]+)\"? *$").find(phoneBuild)?.groupValues?.get(1)
+    ?: error("no $key in app/build.gradle.kts")
+
 android {
     namespace = "app.stronger.wear"
     compileSdk {
@@ -19,8 +26,8 @@ android {
         // Wear OS 6, the oldest release with the system-wide Material 3 Expressive look this is drawn for.
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = phoneVersion("versionCode").toInt()
+        versionName = phoneVersion("versionName")
     }
 
     // The same key as the phone app, found the same way (app/build.gradle.kts).
