@@ -18,6 +18,7 @@ import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.stronger.ui.theme.menu
@@ -72,6 +73,8 @@ private fun MenuItem(item: MenuEntry.Item, index: Int, count: Int) {
             trailingContent = item.trailing,
             supportingText = supporting,
             enabled = item.enabled,
+            // Clear, so the rows that aren't chosen don't show as tiles on the group's own colour.
+            colors = MenuDefaults.selectableItemColors(containerColor = Color.Transparent),
         )
     } else {
         DropdownMenuItem(
