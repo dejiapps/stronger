@@ -1,6 +1,6 @@
 package app.stronger.ui.workout
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -24,8 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,22 +96,13 @@ fun SectionHeader(
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Section options for ${section.name}") }
-                    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                        val items = buildList {
-                            add(Triple("Add exercises", Icons.Filled.Add, SectionAction.ADD_EXERCISES))
-                            add(Triple("Rename", Icons.Filled.Edit, SectionAction.RENAME))
-                            if (index > 0) add(Triple("Move section up", Icons.Filled.ArrowUpward, SectionAction.MOVE_UP))
-                            if (index < session.sections.lastIndex) add(Triple("Move section down", Icons.Filled.ArrowDownward, SectionAction.MOVE_DOWN))
-                        }
-                        items.forEach { (text, icon, action) ->
-                            DropdownMenuItem(text = { Text(text) }, leadingIcon = { Icon(icon, null) }, onClick = { menu = false; onAction(action) })
-                        }
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text("Delete section", color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                            onClick = { menu = false; onAction(SectionAction.DELETE) },
-                        )
+                    Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                        item("Add exercises", Icons.Filled.Add) { menu = false; onAction(SectionAction.ADD_EXERCISES) }
+                        item("Rename", Icons.Filled.Edit) { menu = false; onAction(SectionAction.RENAME) }
+                        if (index > 0) item("Move section up", Icons.Filled.ArrowUpward) { menu = false; onAction(SectionAction.MOVE_UP) }
+                        if (index < session.sections.lastIndex) item("Move section down", Icons.Filled.ArrowDownward) { menu = false; onAction(SectionAction.MOVE_DOWN) }
+                        group()
+                        item("Delete section", Icons.Filled.Delete, danger = true) { menu = false; onAction(SectionAction.DELETE) }
                     }
                 }
             }

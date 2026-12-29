@@ -1,6 +1,6 @@
 package app.stronger.ui.history
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.stateDescription
@@ -45,8 +45,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -444,38 +442,28 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
                     IconButton(onClick = { nav.editWorkout(id) }) { Icon(Icons.Filled.Edit, "Edit workout") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
-                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Do it again") }, leadingIcon = { Icon(Icons.Filled.Replay, null) },
-                                onClick = {
-                                    menu = false
-                                    scope.launch {
-                                        val s = c.repo.sessionFromWorkout(id) ?: return@launch
-                                        if (c.active.isActive) {
-                                            snackbar.showSnackbar("Finish the workout in progress first")
-                                        } else {
-                                            // One-time notes were for that day.
-                                            c.active.start(app.stronger.data.Session(name = s.name, templateId = s.templateId, exercises = s.exercises.freshCopy().map { it.copy(note = "") }))
-                                            nav.liveWorkout()
-                                        }
+                        Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                            item("Do it again", Icons.Filled.Replay) {
+                                menu = false
+                                scope.launch {
+                                    val s = c.repo.sessionFromWorkout(id) ?: return@launch
+                                    if (c.active.isActive) {
+                                        snackbar.showSnackbar("Finish the workout in progress first")
+                                    } else {
+                                        // One-time notes were for that day.
+                                        c.active.start(app.stronger.data.Session(name = s.name, templateId = s.templateId, exercises = s.exercises.freshCopy().map { it.copy(note = "") }))
+                                        nav.liveWorkout()
                                     }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Save as template") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
-                                onClick = {
-                                    menu = false
-                                    scope.launch {
-                                        c.repo.sessionFromWorkout(id)?.let { c.repo.saveTemplate(null, it) }
-                                        snackbar.showSnackbar("Saved \"${w.name}\" as a template")
-                                    }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                onClick = { menu = false; confirmDelete = true },
-                            )
+                                }
+                            }
+                            item("Save as template", Icons.Filled.ContentCopy) {
+                                menu = false
+                                scope.launch {
+                                    c.repo.sessionFromWorkout(id)?.let { c.repo.saveTemplate(null, it) }
+                                    snackbar.showSnackbar("Saved \"${w.name}\" as a template")
+                                }
+                            }
+                            item("Delete", Icons.Filled.Delete, danger = true) { menu = false; confirmDelete = true }
                         }
                     }
                 },

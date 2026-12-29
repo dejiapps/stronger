@@ -1,6 +1,5 @@
 package app.stronger.ui.workout
 
-import app.stronger.ui.theme.menu
 import app.stronger.data.isWorking
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,9 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +33,7 @@ import app.stronger.data.active
 import app.stronger.data.nextStep
 import app.stronger.data.readyForNextStep
 import app.stronger.data.readyForNextStepNow
+import app.stronger.ui.components.Menu
 import app.stronger.ui.formatSeconds
 
 /** A step's goal as text: "30 s" for timed exercises, "8 reps" otherwise. */
@@ -84,20 +81,12 @@ fun StepRow(
                 )
                 if (onPick != null) Icon(Icons.Filled.ArrowDropDown, "Change step", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (onPick != null) DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
+            if (onPick != null) Menu(expanded = open, onDismissRequest = { open = false }) {
                 active.forEachIndexed { i, s ->
-                    DropdownMenuItem(
-                        text = {
-                            Column {
-                                Text("${i + 1}. ${s.name}")
-                                s.advanceGoal?.let {
-                                    Text("Move on at ${stepGoalText(it, tracking)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        },
-                        leadingIcon = { if (s.id == shownId) Icon(Icons.Filled.Check, null) else Box(Modifier.size(24.dp)) },
-                        onClick = { open = false; if (s.id != shownId) onPick(s.id) },
-                    )
+                    item(
+                        "${i + 1}. ${s.name}", selected = s.id == shownId,
+                        supporting = s.advanceGoal?.let { "Move on at ${stepGoalText(it, tracking)}" },
+                    ) { open = false; if (s.id != shownId) onPick(s.id) }
                 }
             }
         }

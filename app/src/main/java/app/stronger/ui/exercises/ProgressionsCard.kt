@@ -1,6 +1,6 @@
 package app.stronger.ui.exercises
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
@@ -27,8 +27,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -175,15 +173,11 @@ private fun StepMenu(canMoveUp: Boolean, canMoveDown: Boolean, onEdit: () -> Uni
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Step options") }
-        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { open = false; onEdit() })
-            if (canMoveUp) DropdownMenuItem(text = { Text("Move earlier") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) }, onClick = { open = false; onMove(-1) })
-            if (canMoveDown) DropdownMenuItem(text = { Text("Move later") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) }, onClick = { open = false; onMove(1) })
-            DropdownMenuItem(
-                text = { Text("Remove", color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                onClick = { open = false; onRemove() },
-            )
+        Menu(expanded = open, onDismissRequest = { open = false }) {
+            item("Edit", Icons.Filled.Edit) { open = false; onEdit() }
+            if (canMoveUp) item("Move earlier", Icons.Filled.ArrowUpward) { open = false; onMove(-1) }
+            if (canMoveDown) item("Move later", Icons.Filled.ArrowDownward) { open = false; onMove(1) }
+            item("Remove", Icons.Filled.Delete, danger = true) { open = false; onRemove() }
         }
     }
 }

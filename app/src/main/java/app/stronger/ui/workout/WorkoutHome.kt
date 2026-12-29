@@ -1,6 +1,6 @@
 package app.stronger.ui.workout
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import androidx.compose.ui.semantics.contentDescription
@@ -57,8 +57,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -558,14 +556,10 @@ internal fun TemplateCard(
                 Text(t.name, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Template options") }
-                    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; onEdit() })
-                        DropdownMenuItem(text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) }, onClick = { menu = false; onDuplicate() })
-                        DropdownMenuItem(
-                            text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                            onClick = { menu = false; onDelete() },
-                        )
+                    Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                        item("Edit", Icons.Filled.Edit) { menu = false; onEdit() }
+                        item("Duplicate", Icons.Filled.ContentCopy) { menu = false; onDuplicate() }
+                        item("Delete", Icons.Filled.Delete, danger = true) { menu = false; onDelete() }
                     }
                 }
             }
