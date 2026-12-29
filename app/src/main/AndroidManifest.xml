@@ -90,7 +90,7 @@
                 android:value="Live workout tracking with rest timer" />
         </service>
 
-        <!-- What was tapped on the watch app (wear/): tick a set, add one, change the rest. -->
+        <!-- What was tapped on the watch app (wear/): start a workout, tick a set, add one, change the rest, finish. -->
         <service
             android:name=".watch.WatchListenerService"
             android:exported="true">

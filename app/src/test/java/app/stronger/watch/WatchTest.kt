@@ -14,6 +14,17 @@ import app.stronger.data.SetType
 import app.stronger.data.WeightUnit
 import app.stronger.wearlink.WatchAction
 import app.stronger.wearlink.WatchCommand
+import app.stronger.wearlink.WatchStart
+import app.stronger.wearlink.WatchStartList
+import app.stronger.wearlink.WatchSummary
+import app.stronger.data.WorkoutPause
+import app.stronger.data.addDay
+import app.stronger.data.addWeek
+import app.stronger.data.elapsedMillis
+import app.stronger.data.weeks
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import app.stronger.wearlink.WatchTracking
 import app.stronger.wearlink.WatchValues
 import app.stronger.wearlink.WatchWorkout
@@ -212,5 +223,161 @@ class WatchTest {
         assertEquals(ends - 15_000, active.session.value!!.restEndsAt)
         active.handle(WatchCommand(WatchAction.REST_SKIP), WeightUnit.KG)
         assertNull(active.session.value!!.restEndsAt)
+    }
+
+    // ---- Starting and finishing from the watch ----
+
+    private fun send(action: WatchAction, key: String? = null) = runBlocking { active.handleWatch(WatchCommand(action, key = key), env.repo, WeightUnit.KG) }
+
+    /**
+     * Saves a template. The phone lists templates newest first, by the millisecond they were made in, so
+     * each is made in a later one than the last: two made in the same millisecond come in either order.
+     */
+    private fun template(name: String, vararg exerciseIds: Long): Long = runBlocking {
+        val after = System.currentTimeMillis()
+        while (System.currentTimeMillis() <= after) Thread.sleep(1)
+        env.repo.saveTemplate(null, Session(name = name, exercises = exerciseIds.mapIndexed { i, id -> lift(100L + i, id, todo(1000L + i)) }))
+    }
+
+    private fun starts() = runBlocking {
+        watchStarts(env.repo.templates.first(), env.repo.programs.first(), env.repo.workouts.first(), exerciseCount = { env.repo.templateExercises(it).size })
+    }
+
+    /** Waits for what a start loads from the database: the exercises' details. */
+    private fun loaded() = repeat(100) { if (active.session.value?.exercises.orEmpty().any { active.exerciseInfo(it.exerciseId) == null }) Thread.sleep(20) }
+
+    @Test fun theWatchIsOfferedWhatTheWorkoutTabOffers() {
+        assertEquals("with no templates, an empty workout", listOf(WatchStartList.EMPTY), starts().items.map { it.key })
+        val push = template("Push", bench, press)
+        val pull = template("Pull", pullUp)
+        val offered = starts().items
+        // In the Workout tab's order, which is newest first.
+        assertEquals(listOf("Pull", "Push", "Empty workout"), offered.map { it.name })
+        assertEquals(listOf("t:$pull", "t:$push", WatchStartList.EMPTY), offered.map { it.key })
+        assertEquals(listOf("1 exercise", "2 exercises", ""), offered.map { it.detail })
+        assertEquals("the same order as the phone's own list", runBlocking { env.repo.templates.first() }.map { it.name }, offered.dropLast(1).map { it.name })
+        assertTrue("no rotation yet, so nothing is up next", offered.none { it.upNext })
+    }
+
+    @Test fun theProgramsNextDayComesFirst() = runBlocking {
+        val push = template("Push", bench)
+        val pull = template("Pull", pullUp)
+        val program = env.repo.createProgram("Strength")
+        env.repo.editProgramWeeks(program) { it.addDay(0, push).addDay(0, pull).addWeek() }
+        val days = env.repo.programs.first().single().weeks().single { it.days.isNotEmpty() }.days
+        env.repo.setNextProgramDay(program, days[1].key)
+        val first = starts().items.first()
+        assertEquals(WatchStart("p:$program:${days[1].key}:$pull", "Pull", "Week 1 of 2", upNext = true), first)
+        assertEquals("the day, then the templates newest first", listOf("Pull", "Pull", "Push", "Empty workout"), starts().items.map { it.name })
+
+        // Started from the watch, it is that day of the program, so finishing it moves the program on.
+        send(WatchAction.START, first.key)
+        val s = active.session.value!!
+        assertEquals("Pull", s.name)
+        assertEquals(pull, s.templateId)
+        assertEquals(program, s.programId)
+        assertEquals(days[1].key, s.programDayKey)
+    }
+
+    @Test fun onlyTheFirstTemplatesAreSent() {
+        repeat(WATCH_START_LIMIT + 5) { template("Template $it", bench) }
+        val offered = starts().items
+        assertEquals(WATCH_START_LIMIT + 1, offered.size)
+        assertEquals(WatchStartList.EMPTY, offered.last().key)
+    }
+
+    @Test fun aTemplateStartsFromTheWatchAsItDoesOnThePhone() {
+        val push = template("Push", bench, press)
+        send(WatchAction.START, "t:$push")
+        loaded()
+        val s = active.session.value!!
+        assertEquals("Push", s.name)
+        assertEquals(push, s.templateId)
+        assertEquals(listOf(bench, press), s.exercises.map { it.exerciseId })
+        // The phone's own start put the machine exercise on its machine.
+        repeat(100) { if (active.session.value!!.exercises[1].machineId == null) Thread.sleep(20) }
+        assertEquals(machine, active.session.value!!.exercises[1].machineId)
+        val w = snapshot(active.session.value!!)
+        assertTrue(w.canFinish)
+        assertEquals(s.startedAt, w.startedAt)
+    }
+
+    @Test fun anEmptyWorkoutStartsFromTheWatch() {
+        send(WatchAction.START, WatchStartList.EMPTY)
+        assertEquals(emptyList<SessionExercise>(), active.session.value!!.exercises)
+        assertNull(active.session.value!!.templateId)
+    }
+
+    @Test fun aWorkoutThatIsRunningIsNeverReplacedFromTheWatch() {
+        val push = template("Push", bench)
+        start(lift(1, pullUp, SessionSet(key = 10, reps = 5)))
+        val before = active.session.value
+        send(WatchAction.START, "t:$push")
+        send(WatchAction.START, WatchStartList.EMPTY)
+        assertEquals(before, active.session.value)
+    }
+
+    @Test fun whatIsGoneByNowDoesNotStart() = runBlocking {
+        val push = template("Push", bench)
+        env.repo.deleteTemplate(push)
+        for (key in listOf("t:$push", "t:999", "p:9:1:$push", "p:x:1:2", "t:", "nonsense", "")) send(WatchAction.START, key)
+        send(WatchAction.START, null)
+        assertNull(active.session.value)
+    }
+
+    @Test fun finishingFromTheWatchSavesTheWorkout() = runBlocking {
+        start(lift(1, bench, todo(10), todo(11)))
+        send(WatchAction.FINISH)
+        assertNotNull("nothing ticked: nothing to save, as on the phone", active.session.value)
+        active.handle(WatchCommand(WatchAction.TICK, 1, 10), WeightUnit.KG)
+        val saved = async(start = CoroutineStart.UNDISPATCHED) { active.finished.first() }
+        send(WatchAction.FINISH)
+        assertNull(active.session.value)
+        val workout = env.repo.workout(saved.await().id).first()!!
+        val sets = env.repo.workoutSets(workout.id).first()
+        assertEquals("the unticked set is left out", 1, sets.size)
+        val summary = watchSummary(workout, sets, info::get, WeightUnit.KG)
+        assertEquals(WatchSummary(name = workout.name, finishedAt = workout.endedAt, durationSeconds = workout.durationMillis / 1000, sets = 1, volume = 480.0, unit = "kg", records = sets.count { it.prMask != 0 }), summary)
+        assertEquals(1058.22, watchSummary(workout, sets, info::get, WeightUnit.LB).volume!!, 0.01)
+        // A second Finish, arriving late, finds nothing to do.
+        send(WatchAction.FINISH)
+        assertEquals(1, env.repo.workoutCount())
+    }
+
+    @Test fun aSetThatLooksLikeATypoIsLeftForThePhoneToAskAbout() {
+        start(lift(1, bench, SessionSet(key = 10, weightKg = 6000.0, reps = 8)))
+        active.handle(WatchCommand(WatchAction.TICK, 1, 10), WeightUnit.KG)
+        assertEquals(1, active.suspects().size)
+        send(WatchAction.FINISH)
+        assertNotNull(active.session.value)
+        assertEquals(0, runBlocking { env.repo.workoutCount() })
+    }
+
+    @Test fun cancellingFromTheWatchThrowsTheWorkoutAway() {
+        start(lift(1, bench, todo(10)))
+        active.handle(WatchCommand(WatchAction.TICK, 1, 10), WeightUnit.KG)
+        send(WatchAction.DISCARD)
+        assertNull(active.session.value)
+        assertEquals(0, runBlocking { env.repo.workoutCount() })
+        send(WatchAction.DISCARD)
+    }
+
+    @Test fun pausingFromTheWatch() {
+        start(lift(1, bench, todo(10)))
+        send(WatchAction.PAUSE)
+        val paused = snapshot(active.session.value!!)
+        assertTrue(paused.paused)
+        assertNotNull(paused.pausedSince)
+        send(WatchAction.RESUME)
+        val resumed = snapshot(active.session.value!!)
+        assertFalse(resumed.paused)
+        assertNull(resumed.pausedSince)
+        // What the watch counts the time from: the start, less the pauses that are over.
+        val s = Session(name = "Push", startedAt = 1_000, pauses = listOf(WorkoutPause(61_000, 121_000), WorkoutPause(200_000)))
+        val w = snapshot(s)
+        assertEquals(60_000, w.pausedMs)
+        assertEquals(200_000L, w.pausedSince)
+        assertEquals(139L, w.elapsedSeconds(now = 500_000))
+        assertEquals(s.elapsedMillis(500_000) / 1000, w.elapsedSeconds(now = 500_000))
     }
 }

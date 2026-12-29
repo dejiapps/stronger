@@ -3,7 +3,10 @@ package app.stronger.data
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -34,6 +37,9 @@ class ActiveWorkout(context: Context, private val repo: Repository, private val 
     private val _finishing = MutableStateFlow(false)
     /** True while a finished workout is being saved, so Finish can't be tapped twice. */
     val finishing: StateFlow<Boolean> = _finishing.asStateFlow()
+    private val _finished = MutableSharedFlow<Finish>(extraBufferCapacity = 4)
+    /** Each workout as it is saved, for whoever shows it elsewhere (the watch). */
+    val finished: SharedFlow<Finish> = _finished.asSharedFlow()
 
     private val _previous = MutableStateFlow<Map<Long, List<SetEntity>>>(emptyMap())
     /** Last workout's sets per exercise and machine (see [of]), for the "Previous" column. */
@@ -348,7 +354,7 @@ class ActiveWorkout(context: Context, private val repo: Repository, private val 
             val endedAt = s.realEnd(now) { ex -> ex.restSeconds ?: _exercises[ex.exerciseId]?.restSeconds ?: defaultRest }
             val id = repo.finishWorkout(s.copy(restEndsAt = null), endedAt)
             discard()
-            return Finish(id, trimmedMs = if (endedAt < (s.pausedSince ?: now)) now - endedAt else 0)
+            return Finish(id, trimmedMs = if (endedAt < (s.pausedSince ?: now)) now - endedAt else 0).also { _finished.tryEmit(it) }
         } finally {
             _finishing.value = false
             finishLock.unlock()

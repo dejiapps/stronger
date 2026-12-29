@@ -6,6 +6,8 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchPaths
+import app.stronger.wearlink.WatchStartList
+import app.stronger.wearlink.WatchSummary
 import app.stronger.wearlink.WatchWorkout
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.DataClient
@@ -26,6 +28,10 @@ interface PhoneLink {
     val workout: StateFlow<WatchWorkout?>
     /** False until the first answer about [workout] is in, so "no workout" isn't shown while still asking. */
     val loaded: StateFlow<Boolean>
+    /** What the phone offers to start; null from a phone too old to start workouts from here. */
+    val starts: StateFlow<WatchStartList?>
+    /** The workout saved last, until the next one starts. */
+    val summary: StateFlow<WatchSummary?>
     /** Whether the phone got it. The result shows by itself, as a changed [workout]. */
     suspend fun send(command: WatchCommand): Boolean
 }
@@ -36,14 +42,19 @@ class PlayPhoneLink(context: Context) : PhoneLink, DataClient.OnDataChangedListe
     private val data get() = Wearable.getDataClient(context)
     override val workout = MutableStateFlow<WatchWorkout?>(null)
     override val loaded = MutableStateFlow(false)
+    override val starts = MutableStateFlow<WatchStartList?>(null)
+    override val summary = MutableStateFlow<WatchSummary?>(null)
 
     /** While the app is on screen: hears of every change, after reading what is there now. */
     fun start() {
         data.addListener(this)
-        data.getDataItems(Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(WatchPaths.WORKOUT).build())
+        data.getDataItems(Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(WatchPaths.ALL).build(), DataClient.FILTER_PREFIX)
             .addOnSuccessListener { items ->
-                // One phone, so one item; the newest if a watch was ever paired with two.
-                workout.value = items.mapNotNull { WatchWorkout.decode(it.data) }.lastOrNull()
+                // One phone, so one item of each; the newest if a watch was ever paired with two.
+                fun <T : Any> newest(path: String, decode: (ByteArray?) -> T?) = items.filter { it.uri.path == path }.mapNotNull { decode(it.data) }.lastOrNull()
+                workout.value = newest(WatchPaths.WORKOUT, WatchWorkout::decode)
+                starts.value = newest(WatchPaths.STARTS, WatchStartList::decode)
+                summary.value = newest(WatchPaths.SUMMARY, WatchSummary::decode)
                 items.release()
             }
             .addOnCompleteListener { loaded.value = true }
@@ -55,9 +66,12 @@ class PlayPhoneLink(context: Context) : PhoneLink, DataClient.OnDataChangedListe
 
     override fun onDataChanged(events: DataEventBuffer) {
         for (event in events) {
-            if (event.dataItem.uri.path != WatchPaths.WORKOUT) continue
-            workout.value = if (event.type == DataEvent.TYPE_DELETED) null else WatchWorkout.decode(event.dataItem.data)
-            loaded.value = true
+            val bytes = event.dataItem.data.takeIf { event.type != DataEvent.TYPE_DELETED }
+            when (event.dataItem.uri.path) {
+                WatchPaths.WORKOUT -> { workout.value = WatchWorkout.decode(bytes); loaded.value = true }
+                WatchPaths.STARTS -> starts.value = WatchStartList.decode(bytes)
+                WatchPaths.SUMMARY -> summary.value = WatchSummary.decode(bytes)
+            }
         }
     }
 

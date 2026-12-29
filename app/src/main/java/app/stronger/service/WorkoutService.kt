@@ -418,13 +418,38 @@ class WorkoutService : Service() {
         private const val ACTION_RESUME_WORKOUT = "resume_workout"
         private const val ACTION_IDLE = "idle"
 
+        /**
+         * Starts the service for the workout in progress. Android only lets a foreground service start
+         * while the app is on screen or has just been asked for something by the system; a workout
+         * started from the watch with Stronger closed comes in through Play services, which usually
+         * counts but isn't promised to. Refused, the workout still runs and is still saved as it goes,
+         * so a plain notification stands in for the live one: opening Stronger from it starts the
+         * service, and so does the next tap on the watch that is let through.
+         */
         fun start(context: Context) {
-            runCatching { context.startForegroundService(Intent(context, WorkoutService::class.java)) }
+            val started = runCatching { context.startForegroundService(Intent(context, WorkoutService::class.java)) }.isSuccess
+            if (started) return
+            val name = context.container.active.session.value?.name ?: return
+            val open = PendingIntent.getActivity(
+                context, 0,
+                Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_WORKOUT, true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            // The live notification's own id: it takes this one's place once the service runs.
+            runCatching {
+                context.getSystemService(NotificationManager::class.java).notify(
+                    ONGOING_ID,
+                    Notification.Builder(context, ONGOING_CHANNEL).setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(name.ifBlank { "Workout" })
+                        .setContentText("Open Stronger for the rest timer on this phone")
+                        .setContentIntent(open).setOnlyAlertOnce(true).build(),
+                )
+            }
         }
 
         fun stop(context: Context) {
             context.stopService(Intent(context, WorkoutService::class.java))
-            context.getSystemService(NotificationManager::class.java).run { cancel(ALERT_ID); cancel(IDLE_ID) }
+            context.getSystemService(NotificationManager::class.java).run { cancel(ONGOING_ID); cancel(ALERT_ID); cancel(IDLE_ID) }
         }
     }
 }

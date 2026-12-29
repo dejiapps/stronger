@@ -6,9 +6,11 @@ import app.stronger.container
 import app.stronger.data.ActiveWorkout
 import app.stronger.data.Repository
 import app.stronger.data.SettingsStore
+import app.stronger.service.WorkoutService
+import app.stronger.data.suspiciousSets
+import kotlinx.coroutines.flow.first
 import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchPaths
-import app.stronger.wearlink.WatchWorkout
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.common.api.ApiException
@@ -25,7 +27,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Keeps the watch app's copy of the live workout up to date: a data item on the Wearable Data Layer, which
- * Google Play services carries to the watch when it is in reach, and deletes when the workout ends. The
+ * Google Play services carries to the watch when it is in reach, and deletes when the workout ends. Two
+ * more items say what can be started while there is none, and how the last workout went. The
  * watch app must be the same application id signed with the same key, or nothing arrives.
  */
 class WatchLink(private val context: Context, private val active: ActiveWorkout, private val repo: Repository, private val settings: SettingsStore) {
@@ -40,16 +43,37 @@ class WatchLink(private val context: Context, private val active: ActiveWorkout,
             combine(
                 active.session, active.previous, repo.exerciseIndex,
                 settings.settings.map { it.unit to it.distanceUnit }.distinctUntilChanged(),
-            ) { session, previous, exercises, (unit, distance) ->
-                session?.let { watchSnapshot(it, previous, exercises::get, unit, distance) }
-            }.distinctUntilChanged().collect(::publish)
+                active.bests,
+            ) { session, previous, exercises, (unit, distance), bests ->
+                session?.let { watchSnapshot(it, previous, exercises::get, unit, distance, suspects = suspiciousSets(it, bests, exercises::get).size) }
+            }.distinctUntilChanged().collect { workout ->
+                // The last workout's summary is for until the next one starts.
+                if (workout != null && !hadWorkout) put(WatchPaths.SUMMARY, null)
+                hadWorkout = workout != null
+                put(WatchPaths.WORKOUT, workout?.encode())
+            }
+        }
+        scope.launch {
+            combine(repo.templates, repo.programs, repo.workouts) { templates, programs, workouts ->
+                watchStarts(templates, programs, workouts, exerciseCount = { repo.templateExercises(it).size })
+            }.distinctUntilChanged().collect { put(WatchPaths.STARTS, it.encode()) }
+        }
+        scope.launch {
+            active.finished.collect { done ->
+                val workout = repo.workout(done.id).first() ?: return@collect
+                val exercises = repo.exerciseIndex.first()
+                put(WatchPaths.SUMMARY, watchSummary(workout, repo.workoutSets(done.id).first(), exercises::get, settings.current().unit).encode())
+            }
         }
     }
 
-    private fun publish(workout: WatchWorkout?) = play {
+    private var hadWorkout = false
+
+    /** Sets the data item at [path], or deletes it for null. */
+    private fun put(path: String, bytes: ByteArray?) = play {
         val data = Wearable.getDataClient(context)
-        if (workout == null) data.deleteDataItems(Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(WatchPaths.WORKOUT).build())
-        else data.putDataItem(PutDataRequest.create(WatchPaths.WORKOUT).setData(workout.encode()).setUrgent())
+        if (bytes == null) data.deleteDataItems(Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(path).build())
+        else data.putDataItem(PutDataRequest.create(path).setData(bytes).setUrgent())
     }
 
     /** Tells the watch a rest ran out by itself, so it buzzes on the wrist too. */
@@ -71,13 +95,20 @@ class WatchLink(private val context: Context, private val active: ActiveWorkout,
 /** Play services' answers on a phone that can't have a watch: no Wearable API (16), or not connected to it (17). */
 private val NO_WEAR = setOf(ConnectionResult.API_UNAVAILABLE, CommonStatusCodes.API_NOT_CONNECTED)
 
-/** Receives what was tapped on the watch. Play services starts it, with the app if need be. */
+/**
+ * Receives what was tapped on the watch. Play services starts it, with the app if need be: a workout can
+ * be started from the watch while the phone is in a pocket with Stronger closed.
+ */
 class WatchListenerService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != WatchPaths.COMMAND) return
         val cmd = WatchCommand.decode(event.data) ?: return
         val c = container
         // The workout is only touched on the main thread; this one is Play services' own.
-        c.scope.launch { c.active.handle(cmd, c.settings.current().unit) }
+        c.scope.launch {
+            c.active.handleWatch(cmd, c.repo, c.settings.current().unit)
+            // With Stronger closed, the service may have been refused before (see WorkoutService.start): a tap is another chance.
+            if (c.active.isActive) WorkoutService.start(applicationContext)
+        }
     }
 }
