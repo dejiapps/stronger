@@ -1,6 +1,7 @@
 package app.stronger
 
 import androidx.activity.BackEventCompat
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.stronger.data.ExerciseEntity
@@ -56,6 +57,7 @@ class Screenshot : AppUi() {
         CoroutineScope(Dispatchers.Main).launch { sampleWorkouts(container); seeded = true }
         while (!seeded) settle(1)
         if (System.getenv("SHOT_UPDATE") == "1") saveNewerRelease(container)
+        System.getenv("SHOT_WATCH")?.takeIf { it.isNotEmpty() }?.let { pairWatch(container, it) }
 
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         load()
@@ -67,6 +69,14 @@ class Screenshot : AppUi() {
             shadowOf(Looper.getMainLooper()).idle()
             compose.mainClock.advanceTimeByFrame()
             compose.mainClock.advanceTimeBy(ms)
+        }
+        // Scrolls down to a row and a little past it, so it is whole.
+        System.getenv("SHOT_SHOW")?.takeIf { it.isNotEmpty() }?.let { text ->
+            val lists = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy))
+            fun down() { for (i in lists.fetchSemanticsNodes().indices) lists[i].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 600f) }; load() }
+            var pages = 0
+            while (compose.onAllNodes(androidx.compose.ui.test.hasText(text, substring = true)).fetchSemanticsNodes().isEmpty()) { check(pages++ < 30) { "nothing says \"$text\"" }; down() }
+            down()
         }
         System.getenv("SHOT_HOLD")?.takeIf { it.isNotEmpty() }?.let { hold(it, System.getenv("SHOT_DRAG")?.toFloatOrNull() ?: 0f, System.getenv("SHOT_SWIPE")?.toFloatOrNull() ?: 0f) }
         System.getenv("SHOT_BACK")?.toLongOrNull()?.let { ms ->
@@ -146,4 +156,17 @@ class Screenshot : AppUi() {
         // Week 2's Workout A was the last one done: B is up next.
         c.repo.program(id).first()!!.weeks()[1].days[1].let { c.repo.setNextProgramDay(id, it.key) }
     }
+}
+
+/** A made-up watch, for the "Watch app" row in settings: one version behind this build unless [state] says otherwise. */
+private fun pairWatch(container: AppContainer, state: String) {
+    val u = container.watchUpdater
+    fun known(code: Long) = app.stronger.watch.WatchAppState.Known(app.stronger.wearlink.WatchInfo(code, if (code == u.phoneCode) u.phoneVersion else "1.0.27", canUpdate = true), "watch")
+    u.watch.value = when (state) {
+        "old" -> app.stronger.watch.WatchAppState.Silent
+        "behind", "sending" -> known(u.phoneCode - 1)
+        "current" -> known(u.phoneCode)
+        else -> error("no watch state \"$state\"")
+    }
+    if (state == "sending") u.state.value = app.stronger.watch.WatchUpdateState.Sending(0.42f)
 }

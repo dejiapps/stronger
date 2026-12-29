@@ -27,6 +27,10 @@ object WatchPaths {
     const val SUMMARY = "/stronger/summary"
     /** What every data item above begins with. */
     const val ALL = "/stronger"
+    /** The data item the watch writes about itself, as [WatchInfo.encode]. */
+    const val WATCH = "/stronger/watch"
+    /** A channel from the phone carrying a newer watch app's APK. */
+    const val UPDATE = "/stronger/update"
 }
 
 val WatchJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
@@ -236,4 +240,65 @@ fun WatchSummary.lines(): Pair<String, String> {
     val lifted = volume?.takeIf { it > 0 }?.let { "%,d %s".format(Locale.US, it.roundToLong(), unit) }
     val best = records.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" }
     return first to listOfNotNull(lifted, best).joinToString(" · ")
+}
+
+// ---- Updating the watch app from the phone ----
+
+/** Where the watch app's update is up to, as the watch tells the phone. */
+enum class WatchUpdateStep {
+    /** The file is arriving. */
+    RECEIVING,
+    /** It checked out and Android is installing it; the watch app restarts when that's done. */
+    INSTALLING,
+    /** The watch hasn't been told it may install its own updates: the lifter has to allow it there. */
+    NEEDS_PERMISSION,
+    /** Android is asking on the watch whether to install it. */
+    NEEDS_CONFIRM,
+    /** Refused or failed; [WatchInfo.message] says why. */
+    FAILED,
+}
+
+/**
+ * The watch app about itself, as a data item at [WatchPaths.WATCH]: which version it is and, while the phone
+ * is updating it, how that is going. Stronger 1.0.28 and older publish none, which is how the phone knows a
+ * watch app it can't update.
+ */
+@Serializable
+data class WatchInfo(
+    val versionCode: Long,
+    val versionName: String = "",
+    /** True from a watch app that takes its own update over [WatchPaths.UPDATE]. */
+    val canUpdate: Boolean = false,
+    /** A [WatchUpdateStep]'s name; null when no update is under way. Text, so a step from a newer watch still reads. */
+    val step: String? = null,
+    /** With [WatchUpdateStep.FAILED]: why, in words for the phone to show. */
+    val message: String = "",
+    /** When this was written, on the watch's clock: makes two identical reports two changes. */
+    val at: Long = 0,
+) {
+    /** Null for no update under way, and for a step this version doesn't know. */
+    val updateStep get() = WatchUpdateStep.entries.firstOrNull { it.name == step }
+
+    fun encode(): ByteArray = WatchJson.encodeToString(serializer(), this).toByteArray()
+
+    companion object {
+        fun decode(bytes: ByteArray?): WatchInfo? =
+            bytes?.let { runCatching { WatchJson.decodeFromString(serializer(), it.decodeToString()) }.getOrNull() }
+    }
+}
+
+/** What an APK file says it is: enough to tell whether it may go over an installed app. */
+data class ApkFacts(val packageName: String, val versionCode: Long, val signers: Set<String>)
+
+/**
+ * Why [candidate] must not be installed over [installed], in words for the lifter; null when it may. It has
+ * to be the same app, newer, and signed with exactly the same key: what Android itself insists on, checked
+ * first so a wrong file is turned away with a reason and never reaches the installer.
+ */
+fun updateRefusal(candidate: ApkFacts?, installed: ApkFacts): String? = when {
+    candidate == null -> "The file isn't a valid app."
+    candidate.packageName != installed.packageName -> "The file isn't this app (${candidate.packageName})."
+    candidate.versionCode <= installed.versionCode -> "The file isn't newer than the watch app."
+    installed.signers.isEmpty() || candidate.signers != installed.signers -> "The file is signed with a different key than the watch app."
+    else -> null
 }

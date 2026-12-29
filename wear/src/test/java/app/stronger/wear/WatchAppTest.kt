@@ -13,6 +13,7 @@ import app.stronger.wearlink.WatchAction
 import app.stronger.wearlink.WatchCommand
 import app.stronger.wearlink.WatchSet
 import app.stronger.wearlink.WatchStartList
+import app.stronger.wearlink.WatchUpdateStep
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -240,5 +241,39 @@ class WatchAppTest {
         show(FakePhone(null, starts = sampleStarts, summary = sampleSummary.copy(finishedAt = NOW - 11 * 60_000L)))
         compose.onNodeWithText("Workout saved").assertDoesNotExist()
         compose.onNodeWithText("Start a workout").assertExists()
+    }
+
+    private fun showUpdate(update: NoSelfUpdate, phone: FakePhone = FakePhone(null, starts = sampleStarts)) {
+        compose.setContent { WatchApp(phone, clock = { NOW }, update = update) }
+        settle()
+    }
+
+    @Test fun anUpdateWaitingForLeaveSendsTheLifterToTheSetting() {
+        val update = NoSelfUpdate(UpdateScreen(WatchUpdateStep.NEEDS_PERMISSION))
+        showUpdate(update)
+        compose.onNodeWithText("Allow updates").assertExists()
+        tapExactly("Settings")
+        assertEquals(listOf("allow"), update.asked)
+    }
+
+    @Test fun androidsQuestionCanBeBroughtBack() {
+        val update = NoSelfUpdate(UpdateScreen(WatchUpdateStep.NEEDS_CONFIRM))
+        showUpdate(update)
+        tapExactly("Continue")
+        assertEquals(listOf("confirm"), update.asked)
+    }
+
+    @Test fun aRefusedUpdateSaysWhyAndGivesWayToTheApp() {
+        val update = NoSelfUpdate(UpdateScreen(WatchUpdateStep.FAILED, "The file is signed with a different key than the watch app."))
+        showUpdate(update)
+        compose.onNodeWithText("Not updated").assertExists()
+        compose.onNodeWithText("The file is signed with a different key than the watch app.").assertExists()
+        tapExactly("OK")
+        compose.onNodeWithText("Start a workout").assertExists()
+    }
+
+    @Test fun aWorkoutIsNotCoveredByAnUpdate() {
+        showUpdate(NoSelfUpdate(UpdateScreen(WatchUpdateStep.INSTALLING)), FakePhone(sampleWorkout()))
+        compose.onNodeWithText("Updating").assertDoesNotExist()
     }
 }

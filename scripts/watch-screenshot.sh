@@ -11,7 +11,9 @@
 #               "Set 3 of 4" for the list of sets), finish (every set ticked: the page for finishing; add
 #               --tap Finish or --tap Cancel for what it asks), finish-early (the same with sets left),
 #               suspect (a set the phone would query: add --tap Finish), summary (the workout just saved),
-#               unreachable (taps fail: add --tap Done)
+#               unreachable (taps fail: add --tap Done), updating (the watch app installing its own update,
+#               sent by the phone), update-allow (it needs leave to install), update-confirm (Android asks
+#               first), update-failed (a file it refused)
 #   --tap TEXT  then tap what has this text; repeat to go on.
 #   --large     a 225 dp round screen instead of the smallest, 192 dp.
 #   --lbs       weights in pounds.

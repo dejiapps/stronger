@@ -48,6 +48,35 @@ class UpdatesTest {
         assertEquals("v1.1.0", newerRelease(listOf(release("1.1.0", watch, phone)), "1.0.4")?.tag)
     }
 
+    @Test fun theWatchGetsTheWatchAppOfThisPhonesVersion() {
+        fun wear(v: String, url: String = "https://github.com/dejiapps/stronger/releases/download/v$v/stronger-wear-$v.apk") = GitHubAsset("stronger-wear-$v.apk", url, 1000)
+        val watch = wear("1.1.0")
+        // Whichever file comes first, and never the phone's.
+        assertEquals(watch, watchApk(listOf(release("1.1.0", apk("1.1.0"), watch)), "1.1.0"))
+        assertEquals(watch, watchApk(listOf(release("1.1.0", watch, apk("1.1.0"))), "1.1.0"))
+        assertNull(watchApk(listOf(release("1.1.0", apk("1.1.0"))), "1.1.0"))
+        // This phone's version only: not a newer or an older release's, and not a draft's.
+        val all = listOf(release("1.2.0", apk("1.2.0"), wear("1.2.0")), release("1.1.0", apk("1.1.0"), watch), release("1.0.0", wear("1.0.0")))
+        assertEquals(watch, watchApk(all, "1.1.0"))
+        assertNull(watchApk(all, "1.1.1"))
+        assertNull(watchApk(all, "?"))
+        assertNull(watchApk(listOf(release("1.1.0", watch, draft = true)), "1.1.0"))
+        // Another version's file in this release, or a name that only looks like it.
+        assertNull(watchApk(listOf(release("1.1.0", wear("1.2.0"))), "1.1.0"))
+        for (name in listOf("stronger-wear-1.1.0.apk.zip", "stronger-wear-1.1.0-debug.apk", "Stronger-Wear-1.1.0.apk", "stronger-1.1.0.apk")) {
+            assertNull(name, watchApk(listOf(release("1.1.0", GitHubAsset(name, watch.url, 1))), "1.1.0"))
+        }
+        // Only from this repo's releases, over https, and the address has to be that file.
+        for (url in listOf(
+            "https://evil.example/dejiapps/stronger/releases/download/v1.1.0/stronger-wear-1.1.0.apk",
+            "http://github.com/dejiapps/stronger/releases/download/v1.1.0/stronger-wear-1.1.0.apk",
+            "https://github.com/someone/stronger/releases/download/v1.1.0/stronger-wear-1.1.0.apk",
+            "https://github.com/dejiapps/stronger/releases/download/v1.1.0/../../../../evil/stronger-wear-1.1.0.apk",
+            "https://github.com/dejiapps/stronger/releases/download/v1.1.0/stronger-1.1.0.apk",
+            "https://github.com/dejiapps/stronger/releases/download/v1.1.0/stronger-wear-1.1.0.apk?x=/stronger-wear-1.1.0.apk",
+        )) assertNull(url, watchApk(listOf(release("1.1.0", wear("1.1.0", url))), "1.1.0"))
+    }
+
     @Test fun onlyTakesApksFromThisReposReleasesOverHttps() {
         val ok = apk("1.1.0")
         val elsewhere = listOf(

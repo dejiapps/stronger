@@ -90,12 +90,24 @@ fun changesSince(releases: List<GitHubRelease>, current: String, newest: GitHubR
  * A release also carries the watch app ("stronger-wear-1.2.3.apk"): it has this app's id and key, so Android
  * would install it over this one. It is never taken, wherever it stands among the files.
  */
-fun updateApk(release: GitHubRelease): GitHubAsset? = release.assets.firstOrNull { a ->
-    phoneApkName.matches(a.name) &&
-        a.url.startsWith(ReleaseSource.DOWNLOAD_PREFIX) &&
-        // Exactly "<tag>/<file>.apk" after the prefix: no "..", extra slashes or a second host.
-        releaseFilePath.matches(a.url.substring(ReleaseSource.DOWNLOAD_PREFIX.length))
+fun updateApk(release: GitHubRelease): GitHubAsset? = release.assets.firstOrNull { a -> phoneApkName.matches(a.name) && fromThisRepo(a) }
+
+/**
+ * The watch app of exactly [version] ("stronger-wear-1.2.3.apk" in the release tagged 1.2.3), for sending to
+ * the watch: the one built with this phone app, so the two always understand each other. Held to the same
+ * rules as [updateApk], and never the phone's file.
+ */
+fun watchApk(releases: List<GitHubRelease>, version: String): GitHubAsset? {
+    val wanted = AppVersion.parse(version) ?: return null
+    val name = "stronger-wear-$wanted.apk"
+    return releases.filter { !it.draft && AppVersion.parse(it.tag) == wanted }
+        .firstNotNullOfOrNull { r -> r.assets.firstOrNull { a -> a.name == name && a.url.endsWith("/$name") && fromThisRepo(a) } }
 }
+
+/** Served from this repo's releases over https. */
+private fun fromThisRepo(a: GitHubAsset) = a.url.startsWith(ReleaseSource.DOWNLOAD_PREFIX) &&
+    // Exactly "<tag>/<file>.apk" after the prefix: no "..", extra slashes or a second host.
+    releaseFilePath.matches(a.url.substring(ReleaseSource.DOWNLOAD_PREFIX.length))
 
 private val phoneApkName = Regex("""stronger-\d+(\.\d+)*\.apk""", RegexOption.IGNORE_CASE)
 private val releaseFilePath = Regex("""v?\d[\w.-]*/[\w-]+(\.[\w-]+)*\.apk""")

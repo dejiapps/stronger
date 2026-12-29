@@ -19,6 +19,7 @@ import app.stronger.wearlink.WatchSummary
 import app.stronger.wearlink.WatchTracking
 import app.stronger.wearlink.WatchValues
 import app.stronger.wearlink.WatchWorkout
+import app.stronger.wearlink.WatchUpdateStep
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -108,8 +109,9 @@ class WatchScreenshot {
         if (System.getenv("SHOT_SIZE") == "large") RuntimeEnvironment.setQualifiers("w225dp-h225dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
         compose.mainClock.autoAdvance = false
         val w = sampleWorkout(System.getenv("SHOT_UNIT").orEmpty().ifEmpty { "kg" })
-        val phone = when (val screen = System.getenv("SHOT_SCREEN").orEmpty().ifEmpty { "set" }) {
-            "none" -> FakePhone(null)
+        val screen = System.getenv("SHOT_SCREEN").orEmpty().ifEmpty { "set" }
+        val phone = when (screen) {
+            "none", "updating", "update-allow", "update-confirm", "update-failed" -> FakePhone(null)
             "start" -> FakePhone(null, starts = sampleStarts)
             "start-empty" -> FakePhone(null, starts = WatchStartList(listOf(sampleStarts.items.last())))
             "finish" -> FakePhone(allDone(finishableWorkout(w.exercises.first().unit)))
@@ -125,7 +127,16 @@ class WatchScreenshot {
             "unreachable" -> FakePhone(w, reachable = false)
             else -> error("no screen \"$screen\"")
         }
-        compose.setContent { WatchApp(phone, clock = { NOW }) }
+        val update = NoSelfUpdate(
+            when (screen) {
+                "updating" -> UpdateScreen(WatchUpdateStep.INSTALLING)
+                "update-allow" -> UpdateScreen(WatchUpdateStep.NEEDS_PERMISSION)
+                "update-confirm" -> UpdateScreen(WatchUpdateStep.NEEDS_CONFIRM)
+                "update-failed" -> UpdateScreen(WatchUpdateStep.FAILED, "The file is signed with a different key than the watch app.")
+                else -> null
+            },
+        )
+        compose.setContent { WatchApp(phone, clock = { NOW }, update = update) }
         settle()
         for (tap in System.getenv("SHOT_TAPS").orEmpty().split('\n').filter { it.isNotBlank() }) {
             compose.onNodeWithText(tap, substring = true).performClick()

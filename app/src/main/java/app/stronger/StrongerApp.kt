@@ -23,6 +23,7 @@ import app.stronger.service.WorkoutService
 import app.stronger.ui.distanceUnit
 import app.stronger.update.Updater
 import app.stronger.watch.WatchLink
+import app.stronger.watch.WatchUpdater
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -63,6 +64,7 @@ class AppContainer(private val app: Application) {
     val toaster = Toaster()
     val updater = Updater(app, scope, toaster)
     val watch = WatchLink(app, active, repo, settings)
+    val watchUpdater = WatchUpdater(app, scope, updater, toaster)
 
     init {
         scope.launch { repo.seedIfNeeded(); repo.migrateRecords() }

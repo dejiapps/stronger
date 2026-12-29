@@ -3,6 +3,7 @@ package app.stronger.wearlink
 import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WatchLinkTest {
@@ -151,5 +152,57 @@ class WatchLinkTest {
         assertEquals(Command27(Action27.TICK, 1, 11, reps = 9), old(WatchCommand(WatchAction.TICK, 1, 11, reps = 9)))
         // The actions it knows keep their names and their order.
         assertEquals(Action27.entries.map { it.name }, WatchAction.entries.take(Action27.entries.size).map { it.name })
+    }
+
+    // ---- Updating the watch app from the phone ----
+
+    @Test fun theWatchSaysWhichVersionItIsAndHowItsUpdateGoes() {
+        val info = WatchInfo(29, "1.0.29", canUpdate = true, step = WatchUpdateStep.FAILED.name, message = "The file isn't newer than the watch app.", at = 5)
+        assertEquals(info, WatchInfo.decode(info.encode()))
+        assertEquals(WatchUpdateStep.FAILED, info.updateStep)
+        assertNull(WatchInfo(29).updateStep)
+        assertNull(WatchInfo.decode(null))
+        assertNull(WatchInfo.decode("not json".toByteArray()))
+    }
+
+    @Test fun aNewerWatchsReportStillReadsOnThisPhone() {
+        // More fields, and a step this phone has no name for: the version still reads, the step is none.
+        val read = WatchInfo.decode("""{"versionCode":40,"versionName":"1.0.40","canUpdate":true,"step":"VERIFYING","battery":80}""".toByteArray())!!
+        assertEquals(listOf(40L, "1.0.40", true, "VERIFYING"), listOf(read.versionCode, read.versionName, read.canUpdate, read.step))
+        assertNull(read.updateStep)
+        // Fewer fields: an app that only ever said its number can't be sent an update.
+        assertEquals(WatchInfo(30), WatchInfo.decode("""{"versionCode":30}""".toByteArray()))
+        assertEquals(false, WatchInfo.decode("""{"versionCode":30}""".toByteArray())!!.canUpdate)
+    }
+
+    @Test fun olderAppsNeverMeetTheUpdateWords() {
+        // 1.0.27 and 1.0.28 read the paths they know by name; the new ones are other paths, so nothing
+        // of theirs is read differently. (Both watch apps list items under "/stronger" and pick by path.)
+        val old = listOf(WatchPaths.WORKOUT, WatchPaths.STARTS, WatchPaths.SUMMARY, WatchPaths.COMMAND, WatchPaths.REST_OVER)
+        assertEquals(listOf("/stronger/workout", "/stronger/starts", "/stronger/summary", "/stronger/command", "/stronger/rest-over"), old)
+        for (new in listOf(WatchPaths.WATCH, WatchPaths.UPDATE)) {
+            assertTrue(new, new.startsWith(WatchPaths.ALL + "/"))
+            assertTrue(new, old.none { it == new || it.startsWith(new) || new.startsWith(it) })
+        }
+        // And the watch's report is not a workout, a start list or a summary to anyone who reads it as one by mistake.
+        val bytes = WatchInfo(29, "1.0.29", canUpdate = true).encode()
+        assertNull(WatchWorkout.decode(bytes))
+        assertNull(WatchSummary.decode(bytes))
+    }
+
+    private val installed = ApkFacts("com.dejiapps.stronger", 28, setOf("c1fb"))
+
+    @Test fun onlyANewerCopyOfThisAppWithTheSameKeyIsInstalled() {
+        assertNull(updateRefusal(installed.copy(versionCode = 29), installed))
+        assertEquals("The file isn't a valid app.", updateRefusal(null, installed))
+        assertEquals("The file isn't this app (com.dejiapps.stronger.debug).", updateRefusal(ApkFacts("com.dejiapps.stronger.debug", 29, setOf("c1fb")), installed))
+        assertEquals("The file isn't newer than the watch app.", updateRefusal(installed, installed))
+        assertEquals("The file isn't newer than the watch app.", updateRefusal(installed.copy(versionCode = 27), installed))
+        val otherKey = "The file is signed with a different key than the watch app."
+        assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, setOf("beef")), installed))
+        // One more signer, one fewer, or none on either side: not the same key.
+        assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, setOf("c1fb", "beef")), installed))
+        assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, emptySet()), installed))
+        assertEquals(otherKey, updateRefusal(ApkFacts("com.dejiapps.stronger", 29, emptySet()), installed.copy(signers = emptySet())))
     }
 }

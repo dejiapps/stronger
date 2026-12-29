@@ -46,7 +46,7 @@ A workout tracker for Android in the spirit of Strong, built with Jetpack Compos
 - Swipe sideways for the other exercises. Tap "Set 3 of 4" for the list of an exercise's sets, where a ticked set can be unticked and a set added. Timed and cardio sets can be ticked from the watch but only changed on the phone.
 - Start a workout from the watch: with none running it lists what the Workout tab would start, the program's next day (or the template that's up next) first, then your templates (the first 20), and "Empty" at the bottom edge for an empty workout. It starts on the phone exactly as it would there, also while Stronger is closed. A pool draws as many exercises as it's set to.
 - Finish it from the watch: swipe past the last exercise (the watch turns there by itself once every set is done) for the time so far, the sets done, Pause or Resume, Cancel and Finish. Finish and Cancel ask first, in the phone's words ("3 unfinished sets will be left out"). With nothing ticked there's nothing to finish, and a set that looks like a typo is left for the phone to ask about. Afterwards the watch shows the saved workout's duration, sets, volume and records for ten minutes, or until you tap Done.
-- Nothing is stored on the watch. See [Watch app](#watch-app) for installing it.
+- Nothing is stored on the watch. See [Watch app](#watch-app) for installing it; after that the phone keeps it up to date.
 
 **Exercises**
 - 155 built-in exercises, named like Strong's ("Bench Press (Barbell)"), plus your own custom ones.
@@ -99,7 +99,13 @@ Android only joins a phone app and a watch app that have **the same application 
 - **The released pair.** Every [release](https://github.com/dejiapps/stronger/releases) has two files with one version number: `stronger-X.Y.Z.apk` for the phone and `stronger-wear-X.Y.Z.apk` for the watch, both signed with the release key. This is the watch app that talks to the Stronger you use every day.
 - **The debug pair** (`com.dejiapps.stronger.debug`, "Stronger Debug"), built here and signed with this computer's debug key. It has its own data and sits next to the released pair on both devices.
 
-**The watch app does not update itself.** The phone app's updater updates the phone app only, so after a release install the new watch file by hand, as below. An older watch app keeps working with a newer phone app in the meantime. The two only offer what the other side can do: a watch app from 1.0.27 goes on logging sets with a newer phone app, and a newer watch app with a phone still on 1.0.27 says to start a workout on the phone and has no page for finishing.
+**The phone updates the watch app.** A phone can't install anything on a watch, so the watch app installs its own update, and the phone only fetches and delivers it. When the watch app is older than the phone app, *Settings → About → Watch app* on the phone offers to update it (the row is only there with a watch connected). A tap downloads `stronger-wear-X.Y.Z.apk` of the phone app's own version from the same GitHub release, held to the same rules as the phone's own update, and streams it to the watch over a Data Layer channel. The watch app checks that the file is this app, newer, and signed with the key it is itself signed with, refuses anything else and tells the phone why, and then installs it over itself. The phone's row follows along and ends with the watch's new version.
+
+- **Once, on the watch:** Android only lets an app install anything after you allow it under *Install unknown apps*. The watch app shows "Allow updates" with a button to that setting, and carries on when you come back. After that an update needs no tap on the watch: Android lets an app that updates itself skip the confirmation (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`). If Android asks anyway, the watch app shows its question.
+- **Stronger 1.0.28 and older on the watch can't do this.** They never tell the phone their version, and the phone says so in that row and offers no update. Install a newer watch app once by hand, as below; from then on updates come through the phone.
+- A debug phone app can't use a release (another id). It sends `stronger-wear-update.apk` from its own files folder (`Android/data/com.dejiapps.stronger.debug/files/`) if there is one, which is how the path is tried: `adb push` a debug watch build with a higher `versionCode` there.
+
+An older watch app keeps working with a newer phone app in the meantime. The two only offer what the other side can do: a watch app from 1.0.27 goes on logging sets with a newer phone app, and a newer watch app with a phone still on 1.0.27 says to start a workout on the phone and has no page for finishing.
 
 With the watch on the same Wi-Fi, turn on *Settings → Developer options → Wireless debugging* on it (tap *Settings → System → About → Versions → Build number* seven times to get Developer options) and pair once:
 
@@ -108,7 +114,7 @@ adb pair 192.168.1.50:41234                        # the address and code under 
 adb connect 192.168.1.50:5555                      # the address on the Wireless debugging screen
 ```
 
-To install the released watch app, or a newer one over it:
+To install the released watch app by hand, the first time or over an older one:
 
 ```bash
 gh release download --repo dejiapps/stronger --pattern 'stronger-wear-*.apk'   # or download it from the release's page

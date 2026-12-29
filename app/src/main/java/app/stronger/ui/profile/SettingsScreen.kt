@@ -101,6 +101,9 @@ import app.stronger.ui.rememberNow
 import app.stronger.ui.toKg
 import app.stronger.ui.workout.RestPickerSheet
 import app.stronger.update.UpdateState
+import app.stronger.watch.WatchRow
+import app.stronger.watch.watchRow
+import androidx.compose.material.icons.outlined.Watch
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -144,6 +147,9 @@ fun SettingsScreen(nav: Nav) {
     val now = rememberNow(30_000)
     val granted by c.health.granted.collectAsStateWithLifecycle()
     val updateState by c.updater.state.collectAsStateWithLifecycle()
+    val watchApp by c.watchUpdater.watch.collectAsStateWithLifecycle()
+    val watchUpdate by c.watchUpdater.state.collectAsStateWithLifecycle()
+    val watchRow = watchRow(watchApp, watchUpdate, c.watchUpdater.phoneVersion, c.watchUpdater.phoneCode)
     val updateSettings: Update = { f -> scope.launch { c.settings.update(f) } }
     val connectHealth = rememberHealthConnect { ok ->
         if (!ok) ui.message = "No access given" to "Stronger can't sync without Health Connect access. If the dialog didn't appear, allow Stronger in Health Connect's app permissions."
@@ -185,6 +191,7 @@ fun SettingsScreen(nav: Nav) {
             aboutSettings(
                 updateState, onAbout = { ui.aboutSheet = true }, onChangelog = { ui.changelogSheet = true },
                 onCheck = { c.updater.checkAndUpdate() },
+                watch = watchRow, onWatch = { c.watchUpdater.update() },
             )
             item(key = "version") {
                 Text(
@@ -384,12 +391,38 @@ private fun LazyListScope.dataSettings(cloudSummary: String, onCloud: () -> Unit
     )
 }
 
-private fun LazyListScope.aboutSettings(state: UpdateState, onAbout: () -> Unit, onChangelog: () -> Unit, onCheck: () -> Unit) = group("About") {
-    listOf(
+private fun LazyListScope.aboutSettings(
+    state: UpdateState, onAbout: () -> Unit, onChangelog: () -> Unit, onCheck: () -> Unit, watch: WatchRow?, onWatch: () -> Unit,
+) = group("About") {
+    listOfNotNull(
         { Row1(Icons.Outlined.Info, "About Stronger", "What it is, and its GitHub page", it, onClick = onAbout) },
         { Row1(Icons.Outlined.History, "Changelog", "What's new in each version", it, onClick = onChangelog) },
         { UpdateRow(state, it, onCheck) },
+        // Only on a phone with a watch.
+        watch?.let { row -> { WatchAppRow(row, it, onWatch) } },
     )
+}
+
+/** "Watch app": which version the watch has, and the way to send it this phone's. */
+@Composable
+private fun WatchAppRow(row: WatchRow, position: Pair<Int, Int>, onClick: () -> Unit) {
+    ListItem(
+        // Never greyed out: what it says is to be read, also when there is nothing to tap.
+        onClick = { if (row.canTap) onClick() },
+        leadingContent = { Icon(Icons.Outlined.Watch, null) },
+        supportingContent = {
+            Column {
+                Text(row.text, color = if (row.isError) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified)
+                if (row.busy) {
+                    val p = row.progress
+                    if (p == null) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                    else LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                }
+            }
+        },
+        shapes = ListItemDefaults.segmentedShapes(position.first, position.second),
+        colors = segmentedColors(),
+    ) { Text("Watch app") }
 }
 
 /** "Check for updates": its subtitle follows the check and download, which carry on if you leave this screen. */
