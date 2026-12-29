@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -123,9 +124,15 @@ fun EmptyState(
     }
 }
 
-/** Big number over a small label, used in stat rows. */
+/**
+ * Big number over a small label, used in stat rows. Both take the colour of the card they sit on, so they
+ * stay readable on a tinted card in light and dark mode alike.
+ */
 @Composable
-fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
+    val content = LocalContentColor.current
+    // On a plain surface the label keeps its usual quieter colour; on a tinted card it is the card's own text colour, a little softer.
+    val labelColor = if (content == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else content.copy(alpha = 0.8f)
     // A trailing unit ("84.4k kg") is set smaller so the number keeps the room.
     val last = value.substringAfterLast(' ')
     val hasUnit = ' ' in value && last.all { it.isLetter() }
@@ -140,7 +147,7 @@ fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Col
             },
             style = MaterialTheme.typography.headlineSmallEmphasized, color = color, maxLines = 1, softWrap = false,
         )
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = labelColor, maxLines = 1)
     }
 }
 
