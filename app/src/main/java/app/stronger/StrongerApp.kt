@@ -15,7 +15,6 @@ import app.stronger.ui.components.Toast
 import app.stronger.ui.components.ToastTone
 import app.stronger.ui.components.Toaster
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import app.stronger.health.HealthSync
 import app.stronger.service.GoalReminder
@@ -72,7 +71,7 @@ class AppContainer(private val app: Application) {
         scope.launch { settings.settings.map { it.distanceUnit }.distinctUntilChanged().collect { distanceUnit = it } }
         cloud.start(scope)
         watch.start(scope)
-        scope.launch { cloud.results.collect { toaster.show(it.toast()) } }
+        scope.launch { cloud.results.collect { r -> r.toast()?.let { toaster.show(it) } } }
         scope.launch {
             active.session.map { it != null }.distinctUntilChanged().collect { running ->
                 if (running) WorkoutService.start(app) else WorkoutService.stop(app)
@@ -81,19 +80,10 @@ class AppContainer(private val app: Application) {
     }
 }
 
-private fun SyncResult.toast() = when (this) {
-    is SyncResult.Done -> Toast(
-        when {
-            sent == 0 && received == 0 -> "Cloud sync done · already up to date"
-            received == 0 -> "Cloud sync done · ${changes(sent)} sent"
-            sent == 0 -> "Cloud sync done · ${changes(received)} from the cloud"
-            else -> "Cloud sync done · ${changes(sent)} sent, ${changes(received)} from the cloud"
-        },
-        Icons.Filled.CloudDone, key = "cloud-sync",
-    )
+/** What to tell the user when a sync ends: only a failure, since a sync that worked needs no notice (Settings > Cloud sync shows when the last one was). */
+internal fun SyncResult.toast(): Toast? = when (this) {
+    is SyncResult.Done -> null
     is SyncResult.Failed -> Toast("Cloud sync failed: ${message ?: "unknown error"}", Icons.Filled.CloudOff, ToastTone.Error, key = "cloud-sync", durationMs = 4_000)
 }
-
-private fun changes(n: Int) = "$n ${if (n == 1) "change" else "changes"}"
 
 val Context.container: AppContainer get() = (applicationContext as StrongerApp).container

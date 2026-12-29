@@ -2,7 +2,7 @@
 # Saves a PNG of a screen of the app, on made-up workouts, with no phone or emulator. Works in cloud
 # sessions too. Look at the PNG with the Read tool.
 #
-#   scripts/screenshot.sh [SCREEN] [--tap LABEL]... [--show TEXT] [--hold TEXT [--drag DP] [--swipe DP]] [--arrive MS] [--back MS | --back-swipe PERCENT] [--update] [--watch STATE] [--program] [--dark [--palette NAME]] [--out FILE]
+#   scripts/screenshot.sh [SCREEN] [--tap LABEL]... [--show TEXT] [--hold TEXT [--drag DP] [--swipe DP]] [--arrive MS] [--back MS | --back-swipe PERCENT] [--update] [--watch STATE] [--sync HOW] [--program] [--dark [--palette NAME]] [--out FILE]
 #
 #   SCREEN       workout (default), history, profile, exercises, body, settings
 #   --tap LABEL  then tap what has this text or description; repeat to go deeper. A label that isn't
@@ -18,6 +18,7 @@
 #   --watch S    as if a watch were paired, for the "Watch app" row in settings: old (a watch app too old to
 #                update from the phone), behind (one this phone can update), sending (its update on the way),
 #                current (up to date).
+#   --sync HOW   as if a cloud sync had just ended: done (3 changes sent, which says nothing) or failed (no connection).
 #   --program    with a current program of four weeks of Upper, Lower and Cardio, part-way through week 2.
 #   --dark       dark mode, in the colours a current Pixel makes from a purple wallpaper.
 #   --palette N  with --dark: another wallpaper's colours, vibrantCyan or expressiveGreen (PhonePalettes.kt).
@@ -26,7 +27,7 @@ set -euo pipefail
 start=$PWD
 cd "$(dirname "$(realpath "$0")")/.."
 
-screen=workout dark=0 out="" hold="" drag="" swipe="" back="" backswipe="" arrive="" update=0 watch="" show="" program=0 palette="" taps=()
+screen=workout dark=0 out="" hold="" drag="" swipe="" back="" backswipe="" arrive="" update=0 watch="" sync="" show="" program=0 palette="" taps=()
 while (($#)); do
   case "$1" in
     --tap) taps+=("${2:?--tap needs a label}"); shift ;;
@@ -42,6 +43,7 @@ while (($#)); do
     --show) show=${2:?--show needs a text}; shift ;;
     --update) update=1 ;;
     --watch) watch=${2:?--watch needs a state}; shift ;;
+    --sync) sync=${2:?--sync needs done or failed}; shift ;;
     --program) program=1 ;;
     -h|--help) sed -n '2,/^set -/{/^set -/!p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
@@ -64,7 +66,7 @@ rm -f "$out"
 
 [ -d /usr/lib/jvm/java-21-openjdk ] && export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}
 SHOT_TAPS=$(printf '%s\n' ${path[@]+"${path[@]}"} ${taps[@]+"${taps[@]}"})
-export SHOT_TAPS SHOT_OUT=$out SHOT_DARK=$dark SHOT_PALETTE=$palette SHOT_HOLD=$hold SHOT_DRAG=$drag SHOT_SWIPE=$swipe SHOT_BACK=$back SHOT_BACK_SWIPE=$backswipe SHOT_ARRIVE=$arrive SHOT_UPDATE=$update SHOT_WATCH=$watch SHOT_SHOW=$show SHOT_PROGRAM=$program
+export SHOT_TAPS SHOT_OUT=$out SHOT_DARK=$dark SHOT_PALETTE=$palette SHOT_HOLD=$hold SHOT_DRAG=$drag SHOT_SWIPE=$swipe SHOT_BACK=$back SHOT_BACK_SWIPE=$backswipe SHOT_ARRIVE=$arrive SHOT_UPDATE=$update SHOT_WATCH=$watch SHOT_SYNC=$sync SHOT_SHOW=$show SHOT_PROGRAM=$program
 if ! log=$(scripts/gradle.sh :app:testDebugUnitTest --tests '*.Screenshot' --rerun -q 2>&1) || [ ! -s "$out" ]; then
   report=$(ls app/build/test-results/testDebugUnitTest/*Screenshot.xml 2>/dev/null || true)
   { [ -n "$report" ] && grep -o -m1 '<failure message="[^"]*' "$report" 2>/dev/null | sed 's/^<failure message="//; s/&quot;/"/g' | cut -c1-600; } || printf '%s\n' "$log" | grep -v '^w: ' | tail -30
