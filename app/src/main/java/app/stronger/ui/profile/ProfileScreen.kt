@@ -123,7 +123,7 @@ fun ProfileScreen(nav: Nav) {
             item {
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.padding(20.dp).fillMaxWidth()) {
-                        Text("All time", style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary)
+                        Text("All time", style = MaterialTheme.typography.labelLargeEmphasized)
                         VSpace(8.dp)
                         StatRow(
                             workouts.size.toString() to "Workouts",
