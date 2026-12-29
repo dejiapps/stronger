@@ -229,7 +229,13 @@ class WatchTest {
 
     private fun send(action: WatchAction, key: String? = null) = runBlocking { active.handleWatch(WatchCommand(action, key = key), env.repo, WeightUnit.KG) }
 
+    /**
+     * Saves a template. The phone lists templates newest first, by the millisecond they were made in, so
+     * each is made in a later one than the last: two made in the same millisecond come in either order.
+     */
     private fun template(name: String, vararg exerciseIds: Long): Long = runBlocking {
+        val after = System.currentTimeMillis()
+        while (System.currentTimeMillis() <= after) Thread.sleep(1)
         env.repo.saveTemplate(null, Session(name = name, exercises = exerciseIds.mapIndexed { i, id -> lift(100L + i, id, todo(1000L + i)) }))
     }
 
@@ -245,9 +251,11 @@ class WatchTest {
         val push = template("Push", bench, press)
         val pull = template("Pull", pullUp)
         val offered = starts().items
-        assertEquals(listOf("Push", "Pull", "Empty workout"), offered.map { it.name })
-        assertEquals(listOf("t:$push", "t:$pull", WatchStartList.EMPTY), offered.map { it.key })
-        assertEquals(listOf("2 exercises", "1 exercise", ""), offered.map { it.detail })
+        // In the Workout tab's order, which is newest first.
+        assertEquals(listOf("Pull", "Push", "Empty workout"), offered.map { it.name })
+        assertEquals(listOf("t:$pull", "t:$push", WatchStartList.EMPTY), offered.map { it.key })
+        assertEquals(listOf("1 exercise", "2 exercises", ""), offered.map { it.detail })
+        assertEquals("the same order as the phone's own list", runBlocking { env.repo.templates.first() }.map { it.name }, offered.dropLast(1).map { it.name })
         assertTrue("no rotation yet, so nothing is up next", offered.none { it.upNext })
     }
 
@@ -260,7 +268,7 @@ class WatchTest {
         env.repo.setNextProgramDay(program, days[1].key)
         val first = starts().items.first()
         assertEquals(WatchStart("p:$program:${days[1].key}:$pull", "Pull", "Week 1 of 2", upNext = true), first)
-        assertEquals(listOf("Pull", "Push", "Pull", "Empty workout"), starts().items.map { it.name })
+        assertEquals("the day, then the templates newest first", listOf("Pull", "Pull", "Push", "Empty workout"), starts().items.map { it.name })
 
         // Started from the watch, it is that day of the program, so finishing it moves the program on.
         send(WatchAction.START, first.key)
