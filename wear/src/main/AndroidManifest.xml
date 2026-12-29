@@ -5,6 +5,9 @@
 
     <!-- The buzz when a rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Installing its own update, which the phone sends (SelfUpdate.kt): no store carries this app. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:allowBackup="false"
@@ -36,5 +39,23 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/rest-over" />
             </intent-filter>
         </service>
+
+        <!-- The phone sends a newer watch app. -->
+        <service
+            android:name=".UpdateChannelService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/stronger/update" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".InstallReceiver" android:exported="false" />
+
+        <receiver android:name=".ReplacedReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

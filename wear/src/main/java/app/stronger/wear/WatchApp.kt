@@ -70,6 +70,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.stronger.wearlink.WatchAction
 import app.stronger.wearlink.WatchCommand
+import app.stronger.wearlink.WatchUpdateStep
 import app.stronger.wearlink.WatchExercise
 import app.stronger.wearlink.SUMMARY_SHOWN_MS
 import app.stronger.wearlink.WatchSet
@@ -103,7 +104,7 @@ private const val ROTARY_STEP_PX = 48f
  * [clock] is the time rests are counted against; tests hold it still.
  */
 @Composable
-fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis) {
+fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis, update: SelfUpdate = NoSelfUpdate()) {
     StrongerWatchTheme {
         AppScaffold {
             val loaded by link.loaded.collectAsStateWithLifecycle()
@@ -111,6 +112,7 @@ fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis) {
             val starts by link.starts.collectAsStateWithLifecycle()
             val summary by link.summary.collectAsStateWithLifecycle()
             val w = workout
+            val updating by update.screen.collectAsStateWithLifecycle()
 
             val scope = rememberCoroutineScope()
             var failedAt by remember { mutableLongStateOf(0L) }
@@ -129,7 +131,10 @@ fun WatchApp(link: PhoneLink, clock: () -> Long = System::currentTimeMillis) {
             var closed by rememberSaveable { mutableLongStateOf(0L) }
             val shown = summary?.takeIf { it.finishedAt != closed && clock() - it.finishedAt < SUMMARY_SHOWN_MS }
             val offered = starts?.items.orEmpty()
+            val u = updating
             when {
+                // A workout comes first: the update waits, or carries on behind it.
+                u != null && w == null -> Updating(u, update)
                 w != null -> Workout(w, sender, clock, onFinish = { saving = true })
                 !loaded -> {}
                 saving -> Waiting("Saving…")
@@ -151,6 +156,33 @@ private fun NoWorkout() {
         Text("No workout running", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text("Start one on your phone", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+/** The watch app updating itself from the phone. */
+@Composable
+private fun Updating(u: UpdateScreen, update: SelfUpdate) {
+    val (title, text, button) = when (u.step) {
+        WatchUpdateStep.RECEIVING -> Triple("Updating", "Getting the new version from your phone", null)
+        WatchUpdateStep.INSTALLING -> Triple("Updating", "Stronger closes when it's done", null)
+        WatchUpdateStep.NEEDS_PERMISSION -> Triple("Allow updates", "Turn on \"Install unknown apps\" for Stronger, once", "Settings")
+        WatchUpdateStep.NEEDS_CONFIRM -> Triple("Confirm update", "Android asks before it installs", "Continue")
+        WatchUpdateStep.FAILED -> Triple("Not updated", u.message, "OK")
+    }
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().padding(top = scaled(30.dp), start = scaled(22.dp), end = scaled(22.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (button == null) { Ring(Modifier.size(26.dp)); Spacer(Modifier.height(scaled(6.dp))) }
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (u.step == WatchUpdateStep.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(scaled(4.dp)))
+            Text(text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+        if (button != null) {
+            val act = when (u.step) { WatchUpdateStep.NEEDS_PERMISSION -> update::allow; WatchUpdateStep.NEEDS_CONFIRM -> update::confirm; else -> update::dismiss }
+            EdgeButton(onClick = act, Modifier.align(Alignment.BottomCenter), buttonSize = EdgeButtonSize.ExtraSmall) { Text(button) }
+        }
     }
 }
 

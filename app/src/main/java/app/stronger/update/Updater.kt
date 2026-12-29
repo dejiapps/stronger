@@ -237,39 +237,11 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
         downloadDir.mkdirs()
         val file = File(downloadDir, "stronger-$version.apk")
         _state.value = UpdateState.Downloading(version, null)
-        val conn = open(asset.url)
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw UpdateException("GitHub answered $code for the download.")
-            // GitHub redirects release files to its own file host; it must still be https.
-            if (conn.url.protocol != "https") throw UpdateException("The download wasn't served over https.")
-            val total = conn.contentLengthLong.takeIf { it > 0 } ?: asset.size.takeIf { it > 0 }
-            if ((total ?: 0) > MAX_APK_BYTES) throw UpdateException("The download is unexpectedly large.")
-            var done = 0L
-            var shown: Int? = -1
-            conn.inputStream.use { input ->
-                file.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        done += n
-                        if (done > MAX_APK_BYTES) throw UpdateException("The download is unexpectedly large.")
-                        val pct = total?.let { (done * 100 / it).toInt().coerceIn(0, 100) }
-                        if (pct != shown) {
-                            shown = pct
-                            _state.value = UpdateState.Downloading(version, pct?.div(100f))
-                            progressNotification(version, pct)
-                        }
-                    }
-                }
-            }
-            if (total != null && done != total) throw UpdateException("The download stopped early. Try again.")
-            file
-        } finally {
-            conn.disconnect()
+        downloadReleaseFile(asset, file, currentVersion) { pct ->
+            _state.value = UpdateState.Downloading(version, pct?.div(100f))
+            progressNotification(version, pct)
         }
+        file
     }
 
     /** The APK must be Stronger, newer than this copy, and signed with the same key, or Android would refuse it anyway. */
@@ -302,15 +274,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
         }
     }
 
-    private fun open(url: String): HttpURLConnection {
-        require(url.startsWith("https://")) { "Only https addresses" }
-        return (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 60_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Stronger/$currentVersion (Android)")
-        }
-    }
+    private fun open(url: String) = openHttps(url, currentVersion)
 
     private val notifications get() = app.getSystemService(NotificationManager::class.java)
 
@@ -348,7 +312,6 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
         /** The day of the last successful check, and the "version@day" prompt last answered. */
         private const val CHECKED_ON = "checked_on"
         private const val ANSWERED = "answered"
-        private const val MAX_APK_BYTES = 200L * 1024 * 1024
 
         fun createChannel(context: Context) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -358,7 +321,54 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     }
 }
 
-private class UpdateException(message: String) : Exception(message)
+internal class UpdateException(message: String) : Exception(message)
+
+internal fun openHttps(url: String, appVersion: String): HttpURLConnection {
+    require(url.startsWith("https://")) { "Only https addresses" }
+    return (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15_000
+        readTimeout = 60_000
+        instanceFollowRedirects = true
+        setRequestProperty("User-Agent", "Stronger/$appVersion (Android)")
+    }
+}
+
+/** Downloads a release's file to [file], over https all the way; [onProgress] gets each new percentage, or null while the size is unknown. */
+internal fun downloadReleaseFile(asset: GitHubAsset, file: File, appVersion: String, onProgress: (Int?) -> Unit) {
+    val conn = openHttps(asset.url, appVersion)
+    try {
+        val code = conn.responseCode
+        if (code !in 200..299) throw UpdateException("GitHub answered $code for the download.")
+        // GitHub redirects release files to its own file host; it must still be https.
+        if (conn.url.protocol != "https") throw UpdateException("The download wasn't served over https.")
+        val total = conn.contentLengthLong.takeIf { it > 0 } ?: asset.size.takeIf { it > 0 }
+        if ((total ?: 0) > MAX_APK_BYTES) throw UpdateException("The download is unexpectedly large.")
+        var done = 0L
+        var shown: Int? = -1
+        conn.inputStream.use { input ->
+            file.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    done += n
+                    if (done > MAX_APK_BYTES) throw UpdateException("The download is unexpectedly large.")
+                    val pct = total?.let { (done * 100 / it).toInt().coerceIn(0, 100) }
+                    if (pct != shown) {
+                        shown = pct
+                        onProgress(pct)
+                    }
+                }
+            }
+        }
+        if (total != null && done != total) throw UpdateException("The download stopped early. Try again.")
+    } finally {
+        conn.disconnect()
+    }
+}
+
+private const val MAX_APK_BYTES = 200L * 1024 * 1024
 
 /** Receives the package installer's status for an update session. */
 class UpdateReceiver : BroadcastReceiver() {

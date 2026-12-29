@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
         // Brings in changes made in the cloud while the app was closed.
         container.cloud.syncOnOpen()
         container.updater.checkDaily()
+        container.watchUpdater.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {
