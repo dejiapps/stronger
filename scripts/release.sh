@@ -295,16 +295,19 @@ $notes
   if [ $draft = 1 ]; then git tag -a -m "Stronger $new_name (draft)" "v$new_name"; else git tag "v$new_name"; fi
   say "pushing $branch and v$new_name"
   # Atomic: a rejected branch must not leave the tag behind, since the tag alone starts the Release workflow.
-  git push -q --atomic origin "$branch" "v$new_name" || die "push failed, so nothing was pushed; the version commit and tag v$new_name are only local. If $branch moved on origin, undo them (git tag -d v$new_name && git reset --hard HEAD~1), pull and run again; otherwise fix the cause and run: git push --atomic origin $branch v$new_name && gh release create v$new_name <phone apk> <watch apk>"
+  git push -q --atomic origin "$branch" "v$new_name" || die "push failed, so nothing was pushed; the version commit and tag v$new_name are only local. If $branch moved on origin, undo them (git tag -d v$new_name && git reset --hard HEAD~1), pull and run again; otherwise fix the cause and run: git push --atomic origin $branch v$new_name && gh release create v$new_name <phone apk> && gh release upload v$new_name <watch apk>"
   out=$(mktemp -d)
   cp "$apk" "$out/$asset"
   cp "$watch_apk" "$out/$watch_asset"
   flags=()
   [ $draft = 1 ] && flags+=(--draft)
-  # GitHub lists a release's files by name, so the phone app comes first: the updaters of versions up to 1.0.26
-  # take the first APK they see.
-  url=$(gh release create "v$new_name" "$out/$asset" "$out/$watch_asset" --title "Stronger $new_name" --notes "$body" ${flags[@]+"${flags[@]}"}) \
-    || die "pushed v$new_name but the GitHub release failed; retry: gh release create v$new_name $out/$asset $out/$watch_asset --title 'Stronger $new_name'"
+  # The updaters of versions up to 1.0.26 take the first APK a release lists, and the watch app would install over
+  # the phone app. So the phone app is first whichever way GitHub lists the files: by name ("stronger-1" sorts
+  # before "stronger-wear"), and by age, since the watch app is added to the release afterwards.
+  url=$(gh release create "v$new_name" "$out/$asset" --title "Stronger $new_name" --notes "$body" ${flags[@]+"${flags[@]}"}) \
+    || die "pushed v$new_name but the GitHub release failed; retry: gh release create v$new_name $out/$asset --title 'Stronger $new_name' && gh release upload v$new_name $out/$watch_asset"
+  gh release upload "v$new_name" "$out/$watch_asset" \
+    || die "released $url with the phone app, but uploading the watch app failed; retry: gh release upload v$new_name $out/$watch_asset"
   rm -rf "$out"
   say "released $url"
 elif [ $push = 1 ]; then

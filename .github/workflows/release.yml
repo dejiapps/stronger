@@ -75,7 +75,9 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          # Released means with both files: a release whose watch app is missing (its upload failed) is finished by publish.
+          files=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qx "stronger-wear-${TAG#v}.apk" <<<"$files"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$TAG is already released; nothing to do."
           fi
@@ -170,7 +172,9 @@ jobs:
       - name: Skip if already released
         id: existing
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          # As in the check job: with both files. Without the watch app, the steps below run and add only that.
+          files=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qx "stronger-wear-${TAG#v}.apk" <<<"$files"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$TAG is already released; nothing to do."
           fi
@@ -234,10 +238,6 @@ jobs:
       - name: Publish the GitHub release
         if: steps.existing.outputs.skip != 'true'
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::notice::$TAG was released while this run built; not publishing again."
-            exit 0
-          fi
           asset="stronger-$VERSION.apk"
           watch_asset="stronger-wear-$VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$asset"
@@ -246,12 +246,26 @@ jobs:
           notes=$(awk -v v="$VERSION" '$0 ~ "^## "v" " { on = 1; next } on && /^## / { exit } on' CHANGELOG.md | sed '/./,$!d')
           [ -n "$notes" ] || notes="- Small fixes and improvements."
           printf '%s\n\n<!-- changelog-end -->\n\nInstall `%s` on a phone running Android 13 or newer. The APK is not from the Play Store, so Android or Play Protect may ask you to confirm the install.\n\n`%s` is the watch app, for Wear OS 6 or newer: install it over adb (README, "Watch app"). It does not update itself.\n' "$notes" "$asset" "$watch_asset" > "$RUNNER_TEMP/notes.md"
-          # On a master push there is no tag yet: --target creates it on this commit.
-          from=(--target "$GITHUB_SHA")
-          [ "$GITHUB_REF_TYPE" = tag ] && from=(--verify-tag)
-          # gh publishes the release once both files are up. GitHub lists a release's files by name, so the phone
-          # app comes first: the updaters of versions up to 1.0.26 take the first APK they see.
-          gh release create "$TAG" "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/$watch_asset" --title "Stronger $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${from[@]}"
+          # The updaters of versions up to 1.0.26 take the first APK a release lists, and the watch app would install
+          # over the phone app. So the phone app is first whichever way GitHub lists the files: by name
+          # ("stronger-1" sorts before "stronger-wear"), and by age, since the release is published with the phone
+          # app alone and the watch app is added afterwards.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::$TAG is already released (by an earlier attempt or by scripts/release.sh); not publishing again."
+          else
+            # On a master push there is no tag yet: --target creates it on this commit.
+            from=(--target "$GITHUB_SHA")
+            [ "$GITHUB_REF_TYPE" = tag ] && from=(--verify-tag)
+            gh release create "$TAG" "$RUNNER_TEMP/$asset" --title "Stronger $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${from[@]}"
+          fi
+          has_watch() { local files; files=$(gh release view "$TAG" --json assets --jq '.assets[].name') && grep -qx "$watch_asset" <<<"$files"; }
+          if has_watch; then
+            echo "::notice::$TAG already has $watch_asset."
+          # Checked again after a failure: scripts/release.sh may have added it in the same moment.
+          elif ! gh release upload "$TAG" "$RUNNER_TEMP/$watch_asset" && ! has_watch; then
+            echo "::error::$TAG is published with the phone app, but uploading $watch_asset failed. Phones update as usual; the release has no watch app. Re-run this job (Re-run failed jobs) to upload it."
+            exit 1
+          fi
 
       - name: Remove the signing files
         if: always()
