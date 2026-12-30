@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -90,7 +92,7 @@ fun CloudSyncScreen(nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Cloud sync") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->
@@ -144,8 +146,8 @@ fun CloudSyncScreen(nav: Nav) {
             onDismissRequest = { confirmResend = false },
             title = { Text("Upload everything again?") },
             text = { Text("The cloud copy is replaced with what's on this phone. Anything only in the cloud is lost.") },
-            confirmButton = { TextButton(onClick = { confirmResend = false; cloud.resendEverything() }) { Text("Upload", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirmResend = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmResend = false; cloud.resendEverything() }) { Text("Upload", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmResend = false }) { Text("Cancel") } },
         )
     }
     if (confirmDisconnect) {
@@ -154,8 +156,8 @@ fun CloudSyncScreen(nav: Nav) {
             onDismissRequest = { confirmDisconnect = false },
             title = { Text("Stop syncing?") },
             text = { Text("This phone forgets the server and its token. Everything already in the cloud stays there.") },
-            confirmButton = { TextButton(onClick = { confirmDisconnect = false; cloud.disconnect() }) { Text("Disconnect", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDisconnect = false; cloud.disconnect() }) { Text("Disconnect", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDisconnect = false }) { Text("Cancel") } },
         )
     }
 }
@@ -231,7 +233,7 @@ private fun ConnectForm() {
             visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             trailingIcon = {
-                IconButton(onClick = { showToken = !showToken }) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { showToken = !showToken }) {
                     Icon(if (showToken) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (showToken) "Hide token" else "Show token")
                 }
             },
@@ -245,6 +247,7 @@ private fun ConnectForm() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (busy) { LoadingIndicator(Modifier.size(40.dp)); HSpace(12.dp) }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 enabled = !busy && url.isNotBlank() && token.isNotBlank(),
                 onClick = {
                     busy = true
@@ -273,8 +276,8 @@ private fun ConnectForm() {
                         "with what's on this phone.\n\nTo keep your history, cancel and restore a backup in Settings first.",
                 )
             },
-            confirmButton = { TextButton(onClick = { loss = null; cloud.connect(url, token) }) { Text("Replace", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { loss = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { loss = null; cloud.connect(url, token) }) { Text("Replace", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { loss = null }) { Text("Cancel") } },
         )
     }
 }

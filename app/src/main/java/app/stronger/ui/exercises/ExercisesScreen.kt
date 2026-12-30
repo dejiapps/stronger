@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
@@ -158,7 +160,7 @@ fun ExercisesScreen(nav: Nav) {
                 title = { Text("Exercises") },
                 actions = {
                     Box {
-                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
                         Menu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                             Sort.entries.forEach { s -> item(s.label, selected = s == sort) { sort = s; sortMenu = false } }
                         }
@@ -180,7 +182,7 @@ fun ExercisesScreen(nav: Nav) {
             if (shown.isEmpty()) {
                 item {
                     EmptyState(Icons.Outlined.SearchOff, "No matches", "Try another search, or create it as a custom exercise.") {
-                        TextButton(onClick = { creating = true }) { Text("Create \"${query.trim()}\"") }
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { creating = true }) { Text("Create \"${query.trim()}\"") }
                     }
                 }
             }
@@ -365,11 +367,11 @@ fun ExerciseDetailScreen(id: Long, nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text(e.name, maxLines = 1) },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
-                    IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit exercise") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit exercise") }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                         Menu(expanded = menu, onDismissRequest = { menu = false }) {
                             if (canCountPlates(e)) item("Count plates", Icons.Outlined.FitnessCenter) { menu = false; machineSheet = true }
                             item("Delete exercise", Icons.Filled.Delete, danger = true) { menu = false; confirmDelete = true }
@@ -430,12 +432,12 @@ fun ExerciseDetailScreen(id: Long, nav: Nav) {
             title = { Text("Delete ${e.name}?") },
             text = { Text("It disappears from your exercise list. Workouts that used it keep their history.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDelete = false
                     scope.launch { c.repo.archiveExercise(e.id); nav.back() }
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }
@@ -658,7 +660,7 @@ private fun ProgressCard(e: ExerciseEntity, sessions: List<ExerciseSession>, uni
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = onEditTargets) { Text(if (target == null) "Set" else "Edit") }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onEditTargets) { Text(if (target == null) "Set" else "Edit") }
                 }
                 if (next != null) {
                     VSpace(8.dp)

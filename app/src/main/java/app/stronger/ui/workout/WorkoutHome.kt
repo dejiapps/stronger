@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -267,7 +268,7 @@ fun WorkoutHomeScreen(nav: Nav) {
             }
             if (current != null) {
                 item {
-                    SectionHeader("Program") { TextButton(onClick = { nav.programs() }) { Text("All programs") } }
+                    SectionHeader("Program") { TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.programs() }) { Text("All programs") } }
                 }
                 item {
                     CurrentProgramCard(
@@ -304,9 +305,9 @@ fun WorkoutHomeScreen(nav: Nav) {
             } else if (programs != null) {
                 item {
                     SectionHeader("Templates") {
-                        TextButton(onClick = { nav.programs() }) { Text("Programs") }
-                        IconButton(onClick = { orderInfo = true }) { Icon(Icons.Outlined.Info, "How templates are ordered") }
-                        FilledTonalIconButton(onClick = { nav.template() }) { Icon(Icons.Filled.Add, "New template") }
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.programs() }) { Text("Programs") }
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { orderInfo = true }) { Icon(Icons.Outlined.Info, "How templates are ordered") }
+                        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.template() }) { Icon(Icons.Filled.Add, "New template") }
                     }
                 }
                 if (templates.isEmpty()) {
@@ -314,7 +315,7 @@ fun WorkoutHomeScreen(nav: Nav) {
                         EmptyState(
                             Icons.Outlined.ViewAgenda, "No templates yet",
                             "Save the workouts you repeat, like Push, Pull or Legs, and start them in one tap.",
-                        ) { OutlinedButton(onClick = { nav.template() }) { Text("Create a template") } }
+                        ) { OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { nav.template() }) { Text("Create a template") } }
                     }
                 }
                 templateCards(ordered, upNext, exercises, workouts, sheets, nav)
@@ -341,11 +342,11 @@ fun rememberStartWorkout(nav: Nav): (Session) -> Unit {
             title = { Text("Workout in progress") },
             text = { Text("You're already in the middle of \"${active?.name}\". Start a new one and throw that away?") },
             confirmButton = {
-                TextButton(onClick = { pendingStart = null; c.active.discard(); c.active.start(s); nav.liveWorkout() }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingStart = null; c.active.discard(); c.active.start(s); nav.liveWorkout() }) {
                     Text("Start new", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingStart = null; nav.liveWorkout() }) { Text("Resume") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { pendingStart = null; nav.liveWorkout() }) { Text("Resume") } },
         )
     }
     return { session ->
@@ -396,11 +397,11 @@ fun rememberTemplateSheets(nav: Nav, exercises: Map<Long, ExerciseEntity>, start
                 )
             },
             confirmButton = {
-                TextButton(onClick = { deleting = null; scope.launch { c.repo.deleteTemplate(t.id) } }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { deleting = null; scope.launch { c.repo.deleteTemplate(t.id) } }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { deleting = null }) { Text("Cancel") } },
         )
     }
     return remember { TemplateSheets({ t, spot -> preview = t to spot }, { deleting = it }) }
@@ -555,7 +556,7 @@ internal fun TemplateCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.name, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Template options") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Template options") }
                     Menu(expanded = menu, onDismissRequest = { menu = false }) {
                         item("Edit", Icons.Filled.Edit) { menu = false; onEdit() }
                         item("Duplicate", Icons.Filled.ContentCopy) { menu = false; onDuplicate() }
@@ -649,9 +650,9 @@ private fun TemplatePreviewSheet(
                 VSpace(12.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Exercises to draw", style = MaterialTheme.typography.titleSmallEmphasized, modifier = Modifier.weight(1f))
-                    FilledTonalIconButton(onClick = { count = (count - 1).coerceAtLeast(1) }, enabled = count > 1) { Icon(Icons.Filled.Remove, "Fewer") }
+                    FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { count = (count - 1).coerceAtLeast(1) }, enabled = count > 1) { Icon(Icons.Filled.Remove, "Fewer") }
                     Text("$count of ${lines.size}", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.padding(horizontal = 8.dp))
-                    FilledTonalIconButton(onClick = { count = (count + 1).coerceAtMost(lines.size) }, enabled = count < lines.size) { Icon(Icons.Filled.Add, "More") }
+                    FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { count = (count + 1).coerceAtMost(lines.size) }, enabled = count < lines.size) { Icon(Icons.Filled.Add, "More") }
                 }
             }
             VSpace(20.dp)
@@ -684,7 +685,7 @@ private fun BalanceCard(skipped: SkippedPart, loads: List<PartLoad>, onDismiss: 
                     "No ${skipped.part.label.lowercase()} in ${skipped.days} days",
                     style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Dismiss") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss) { Icon(Icons.Filled.Close, "Dismiss") }
             }
             Text(
                 "Until you train it again, pools draw from ${skipped.part.label} first.",
@@ -736,7 +737,7 @@ private fun DeloadCard(stuck: List<ExerciseEntity>, onOpen: (ExerciseEntity) -> 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 stuck.take(6).forEach { e -> AssistChip(onClick = { onOpen(e) }, label = { Text(e.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }) }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Dismiss for 3 weeks") }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Dismiss for 3 weeks") }
         }
     }
 }
@@ -757,7 +758,7 @@ private fun RecapCard(recap: MonthRecap, unit: WeightUnit, exercises: Map<Long, 
                 Icon(Icons.Outlined.CalendarMonth, null)
                 HSpace(8.dp)
                 Text("$monthName in review", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Dismiss") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss) { Icon(Icons.Filled.Close, "Dismiss") }
             }
             VSpace(4.dp)
             Row(Modifier.padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

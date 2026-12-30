@@ -17,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,7 +140,7 @@ private fun PickMachine(
             onClick = { onPick(m.id) }, onEdit = { onEdit(m) },
         )
     }
-    TextButton(onClick = { onEdit(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+    TextButton(shapes = ButtonDefaults.shapes(), onClick = { onEdit(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
         Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Text("Add a machine", Modifier.padding(start = 8.dp))
     }
     Text(
@@ -158,7 +160,7 @@ private fun Choice(selected: Boolean, title: String, detail: String?, onClick: (
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (onEdit != null) IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit $title") }
+        if (onEdit != null) IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit $title") }
     }
 }
 
@@ -185,11 +187,12 @@ private fun MachineForm(machine: MachineEntity?, unit: WeightUnit, onCancel: () 
         VSpace(16.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (machine != null) {
-                TextButton(onClick = onRemove) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onRemove) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                 Row(Modifier.weight(1f)) {}
             }
-            TextButton(onClick = onCancel) { Text("Cancel") }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onCancel) { Text("Cancel") }
             Button(
+                shapes = ButtonDefaults.shapes(),
                 // An untouched weight is saved as it was, not as rounded for showing.
                 onClick = { onSave(name.trim(), if (plate == before) machine?.plateKg else plate.toDoubleOrNull()?.takeIf { it > 0 }?.let(unit::toKg)) },
                 enabled = name.isNotBlank() && (plate.isBlank() || (plate.toDoubleOrNull() ?: 0.0) > 0),

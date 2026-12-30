@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -133,11 +134,11 @@ fun WorkoutPager(
                         Text("  Add exercises", style = MaterialTheme.typography.titleMedium)
                     }
                     VSpace(8.dp)
-                    TextButton(onClick = onCancel) { Text("Cancel workout", color = MaterialTheme.colorScheme.error) }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onCancel) { Text("Cancel workout", color = MaterialTheme.colorScheme.error) }
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { scope.launch { pager.animateScrollToPage(0) } }) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { scope.launch { pager.animateScrollToPage(0) } }) {
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, Modifier.size(18.dp))
                         // A gap, not spaces in the label: the end-to-end flows find the button by its exact text.
                         HSpace(8.dp)
@@ -150,7 +151,7 @@ fun WorkoutPager(
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         modifier = Modifier.weight(1f).padding(end = 4.dp),
                     )
-                    IconButton(onClick = onAdd) { Icon(Icons.Filled.Add, "Add exercises") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onAdd) { Icon(Icons.Filled.Add, "Add exercises") }
                 }
                 card(ex)
                 PastSessions(ex, exercises[ex.exerciseId], session.startedAt, settings, onAll = { onOpenExercise(ex.exerciseId) })
@@ -251,5 +252,5 @@ private fun PastSessions(ex: SessionExercise, info: ExerciseEntity?, before: Lon
             }
         }
     }
-    if (past.size > PAST_SHOWN) TextButton(onClick = onAll, modifier = Modifier.padding(start = 4.dp)) { Text("All history") }
+    if (past.size > PAST_SHOWN) TextButton(shapes = ButtonDefaults.shapes(), onClick = onAll, modifier = Modifier.padding(start = 4.dp)) { Text("All history") }
 }

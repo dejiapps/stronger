@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -221,7 +223,7 @@ fun HistoryScreen(nav: Nav) {
             text = {
                 Column {
                     pickDay.forEach { w ->
-                        TextButton(onClick = { pickDay = emptyList(); nav.workout(w.id) }, Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { pickDay = emptyList(); nav.workout(w.id) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 "${w.name} · ${w.startedAt.formatDate("h:mm a")}", Modifier.fillMaxWidth(),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Start,
@@ -230,7 +232,7 @@ fun HistoryScreen(nav: Nav) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pickDay = emptyList() }) { Text("Cancel") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { pickDay = emptyList() }) { Text("Cancel") } },
         )
     }
 }
@@ -262,8 +264,8 @@ private fun MonthCalendar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { onMonth(month.minusMonths(1)) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
-                IconButton(onClick = { onMonth(month.plusMonths(1)) }, enabled = month < YearMonth.from(today)) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onMonth(month.minusMonths(1)) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onMonth(month.plusMonths(1)) }, enabled = month < YearMonth.from(today)) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month")
                 }
             }
@@ -437,11 +439,11 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text(w.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
-                    IconButton(onClick = { nav.editWorkout(id) }) { Icon(Icons.Filled.Edit, "Edit workout") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.editWorkout(id) }) { Icon(Icons.Filled.Edit, "Edit workout") }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                         Menu(expanded = menu, onDismissRequest = { menu = false }) {
                             item("Do it again", Icons.Filled.Replay) {
                                 menu = false
@@ -552,14 +554,14 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
             title = { Text("Delete this workout?") },
             text = { Text("It's removed from your history and stats for good.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     confirmDelete = false
                     // Past this screen's life: records are worked out again after the workout is gone.
                     c.scope.launch { c.repo.deleteWorkout(id) }
                     nav.back()
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }

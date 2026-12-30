@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -172,7 +173,7 @@ fun HealthScreen(nav: Nav) {
             Column {
                 LargeFlexibleTopAppBar(
                     title = { Text("Health") },
-                    navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                    navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                     scrollBehavior = scroll,
                 )
                 if (metrics.isNotEmpty()) {

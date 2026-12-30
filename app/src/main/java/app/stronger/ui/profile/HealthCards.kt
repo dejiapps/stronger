@@ -13,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -99,7 +101,7 @@ fun BodyWeightCard(measurements: List<MeasurementEntity>, unit: WeightUnit, onOp
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                FilledTonalIconButton(onClick = onLog) { Icon(Icons.Filled.Add, "Log body weight") }
+                FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = onLog) { Icon(Icons.Filled.Add, "Log body weight") }
             }
             if (weights.size >= 2) {
                 VSpace(12.dp)
@@ -144,7 +146,7 @@ fun ActivityCard(enabled: Boolean, local: List<ExternalSession>, onConnect: () -
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 VSpace(12.dp)
-                Button(onClick = onConnect) { Text("Connect Health Connect") }
+                Button(shapes = ButtonDefaults.shapes(), onClick = onConnect) { Text("Connect Health Connect") }
                 return@Column
             }
             Text("Last 7 days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

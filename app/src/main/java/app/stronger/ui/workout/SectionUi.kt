@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -95,7 +97,7 @@ fun SectionHeader(
             if (editable) {
                 var menu by remember { mutableStateOf(false) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Section options for ${section.name}") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Section options for ${section.name}") }
                     Menu(expanded = menu, onDismissRequest = { menu = false }) {
                         item("Add exercises", Icons.Filled.Add) { menu = false; onAction(SectionAction.ADD_EXERCISES) }
                         item("Rename", Icons.Filled.Edit) { menu = false; onAction(SectionAction.RENAME) }
@@ -115,7 +117,7 @@ fun SectionHeader(
 /** Under an empty section in a template: a shortcut to fill it. */
 @Composable
 fun EmptySectionHint(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onAdd, modifier = modifier.padding(start = 0.dp)) {
+    TextButton(shapes = ButtonDefaults.shapes(), onClick = onAdd, modifier = modifier.padding(start = 0.dp)) {
         Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
         Text("Add exercises", Modifier.padding(start = 8.dp))
     }
@@ -144,8 +146,8 @@ fun SectionNameSheet(initial: SessionSection?, onDismiss: () -> Unit, onSave: (S
             )
             VSpace(16.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                Button(shapes = ButtonDefaults.shapes(), onClick = { onSave(name.trim()) }, enabled = name.isNotBlank()) {
                     Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Text("Save", Modifier.padding(start = 8.dp))
                 }
             }
@@ -166,14 +168,14 @@ fun DeleteSectionDialog(section: SessionSection, count: Int, onDismiss: () -> Un
             )
         },
         confirmButton = {
-            TextButton(onClick = { onDelete(true) }) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDelete(true) }) {
                 Text(if (count == 1) "Delete with exercise" else "Delete with exercises", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                TextButton(onClick = { onDelete(false) }) { Text("Keep exercises") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDelete(false) }) { Text("Keep exercises") }
             }
         },
     )
@@ -194,7 +196,7 @@ fun MoveToSectionDialog(session: Session, current: Long?, onDismiss: () -> Unit,
                 if (current != null) ListItem(onClick = { onPick(null) }) { Text("No section") }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

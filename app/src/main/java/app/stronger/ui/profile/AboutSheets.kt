@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -73,7 +74,7 @@ internal fun AboutSheet(version: String, onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = { runCatching { uri.openUri(ReleaseSource.LANDING_PAGE) } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Button(shapes = ButtonDefaults.shapes(), onClick = { runCatching { uri.openUri(ReleaseSource.LANDING_PAGE) } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text("View on GitHub")
             }
         }
@@ -115,7 +116,7 @@ internal fun ChangelogSheet(currentVersion: String, onDismiss: () -> Unit) {
             }
             items(entries, key = { it.version }) { ChangelogCard(it, it.version == currentVersion) }
             item {
-                TextButton(onClick = { runCatching { uri.openUri(ReleaseSource.RELEASES_PAGE) } }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { runCatching { uri.openUri(ReleaseSource.RELEASES_PAGE) } }, modifier = Modifier.fillMaxWidth()) {
                     Text("All releases on GitHub")
                 }
             }

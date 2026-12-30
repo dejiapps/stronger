@@ -176,7 +176,7 @@ internal fun SetTimerFocus(timer: SetTimer, ex: SessionExercise?, name: String, 
                 }
                 controls()
             }
-            IconButton(onClick = onCollapse, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onCollapse, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 Icon(Icons.Filled.CloseFullscreen, "Exit full screen")
             }
         }
@@ -286,6 +286,6 @@ private fun TimerControls(ready: Boolean, paused: Boolean, accent: Color, onAcce
             }
         }
         VSpace(4.dp)
-        TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) { Text("Cancel timer") }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) { Text("Cancel timer") }
     }
 }

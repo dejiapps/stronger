@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -171,7 +172,7 @@ internal fun CurrentProgramCard(
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit program") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit program") }
             }
             if (next == null) {
                 Text(
@@ -280,8 +281,8 @@ fun ProgramWeeksScreen(id: Long, nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text(program?.title.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { IconButton(onClick = { nav.program(id) }) { Icon(Icons.Filled.Edit, "Edit program") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.program(id) }) { Icon(Icons.Filled.Edit, "Edit program") } },
             )
         },
     ) { padding ->
@@ -294,7 +295,7 @@ fun ProgramWeeksScreen(id: Long, nav: Nav) {
             if (days.isEmpty()) {
                 item {
                     EmptyState(Icons.Outlined.EventRepeat, "No workouts yet", "Add a day to a week of this program to see it here.") {
-                        OutlinedButton(onClick = { nav.program(id) }) { Text("Add workouts") }
+                        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { nav.program(id) }) { Text("Add workouts") }
                     }
                 }
             } else {
@@ -349,8 +350,8 @@ fun ProgramWeeksScreen(id: Long, nav: Nav) {
                                         else start(c.repo.sessionFromTemplate(t).copy(programId = spot.programId, programDayKey = spot.dayKey))
                                     }
                                     val label = "Start week ${w + 1}, day ${day.day + 1}"
-                                    if (isNext) FilledIconButton(onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
-                                    else FilledTonalIconButton(onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
+                                    if (isNext) FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
+                                    else FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = go) { Icon(Icons.Filled.PlayArrow, label) }
                                 }
                             }
                         }
@@ -375,8 +376,8 @@ fun TemplatesScreen(nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Templates") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { FilledTonalIconButton(onClick = { nav.template() }, modifier = Modifier.padding(end = 8.dp)) { Icon(Icons.Filled.Add, "New template") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = { FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.template() }, modifier = Modifier.padding(end = 8.dp)) { Icon(Icons.Filled.Add, "New template") } },
             )
         },
     ) { padding ->
@@ -386,7 +387,7 @@ fun TemplatesScreen(nav: Nav) {
                     EmptyState(
                         Icons.Outlined.ViewAgenda, "No templates yet",
                         "Save the workouts you repeat, like Push, Pull or Legs, and use them as the days of a program.",
-                    ) { OutlinedButton(onClick = { nav.template() }) { Text("Create a template") } }
+                    ) { OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { nav.template() }) { Text("Create a template") } }
                 }
             }
             templateCards(templates, upNext = null, exercises, workouts, sheets, nav)
@@ -414,8 +415,8 @@ fun ProgramsScreen(nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Programs") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-                actions = { FilledTonalIconButton(onClick = ::create, modifier = Modifier.padding(end = 8.dp)) { Icon(Icons.Filled.Add, "New program") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = { FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = ::create, modifier = Modifier.padding(end = 8.dp)) { Icon(Icons.Filled.Add, "New program") } },
             )
         },
     ) { padding ->
@@ -427,7 +428,7 @@ fun ProgramsScreen(nav: Nav) {
                     EmptyState(
                         Icons.Outlined.EventRepeat, "No programs yet",
                         "A program is weeks of workouts in a set order, like Upper, Lower and Cardio on repeat. Stronger shows which one is next.",
-                    ) { OutlinedButton(onClick = ::create) { Text("Create a program") } }
+                    ) { OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = ::create) { Text("Create a program") } }
                 }
             }
             items(list, key = { it.id }) { p ->
@@ -451,7 +452,7 @@ fun ProgramsScreen(nav: Nav) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(p.title, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                             Box {
-                                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
+                                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
                                 Menu(expanded = menu, onDismissRequest = { menu = false }) {
                                     item("Edit", Icons.Filled.Edit) { menu = false; nav.program(p.id) }
                                     item("Duplicate", Icons.Filled.ContentCopy) { menu = false; scope.launch { c.repo.duplicateProgram(p.id) } }
@@ -486,8 +487,8 @@ private fun DeleteProgramDialog(p: ProgramEntity, onDismiss: () -> Unit, onDelet
         onDismissRequest = onDismiss,
         title = { Text("Delete \"${p.title}\"?") },
         text = { Text("Its templates and the workouts you've done from it stay.") },
-        confirmButton = { TextButton(onClick = { onDismiss(); onDelete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDismiss(); onDelete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -520,15 +521,15 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Program") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     if (program != null) {
-                        IconButton(onClick = { scope.launch { c.repo.setCurrentProgram(id.takeUnless { program.isCurrent }) } }) {
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { scope.launch { c.repo.setCurrentProgram(id.takeUnless { program.isCurrent }) } }) {
                             if (program.isCurrent) Icon(Icons.Filled.Star, "Current program. Stop following", tint = MaterialTheme.colorScheme.primary)
                             else Icon(Icons.Outlined.StarBorder, "Make current program")
                         }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
+                            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
                             Menu(expanded = menu, onDismissRequest = { menu = false }) {
                                 item("Duplicate", Icons.Filled.ContentCopy) { menu = false; scope.launch { c.repo.duplicateProgram(id); nav.back() } }
                                 item("Delete", Icons.Filled.Delete, danger = true) { menu = false; deleting = true }
@@ -551,9 +552,9 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                     var weekMenu by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Week ${w + 1}", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.weight(1f))
-                        FilledTonalIconButton(onClick = { picking = Picking(week = w) }) { Icon(Icons.Filled.Add, "Add day to week ${w + 1}") }
+                        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { picking = Picking(week = w) }) { Icon(Icons.Filled.Add, "Add day to week ${w + 1}") }
                         Box {
-                            IconButton(onClick = { weekMenu = true }) { Icon(Icons.Filled.MoreVert, "Week ${w + 1} options") }
+                            IconButton(shapes = IconButtonDefaults.shapes(), onClick = { weekMenu = true }) { Icon(Icons.Filled.MoreVert, "Week ${w + 1} options") }
                             Menu(expanded = weekMenu, onDismissRequest = { weekMenu = false }) {
                                 item("Duplicate week", Icons.Filled.ContentCopy) { weekMenu = false; edit { it.duplicateWeek(w) } }
                                 item("Delete week", Icons.Filled.Delete, danger = true) { weekMenu = false; edit { it.removeWeek(w) } }
@@ -591,7 +592,7 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                                 )
                             }
                             Box {
-                                IconButton(onClick = { dayMenu = true }) { Icon(Icons.Filled.MoreVert, "Day ${d + 1} options") }
+                                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { dayMenu = true }) { Icon(Icons.Filled.MoreVert, "Day ${d + 1} options") }
                                 Menu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
                                     if (t != null) {
                                         item("Edit workout", Icons.Filled.Edit) { dayMenu = false; nav.template(t.id) }

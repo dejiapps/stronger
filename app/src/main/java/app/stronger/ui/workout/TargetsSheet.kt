@@ -13,6 +13,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -119,8 +121,8 @@ fun TargetsSheet(exercise: ExerciseEntity, unit: WeightUnit, onSave: (ExerciseEn
             }
             VSpace(16.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                Button(shapes = ButtonDefaults.shapes(), onClick = {
                     onSave(
                         if (!on) exercise.copy(repMin = null, repMax = null, incrementKg = null)
                         else exercise.copy(
@@ -138,8 +140,8 @@ fun TargetsSheet(exercise: ExerciseEntity, unit: WeightUnit, onSave: (ExerciseEn
 @Composable
 private fun Stepper(value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(onClick = { onChange(value - 1) }) { Icon(Icons.Filled.Remove, "Fewer") }
+        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { onChange(value - 1) }) { Icon(Icons.Filled.Remove, "Fewer") }
         Text(value.toString(), style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(horizontal = 8.dp))
-        FilledTonalIconButton(onClick = { onChange(value + 1) }) { Icon(Icons.Filled.Add, "More") }
+        FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { onChange(value + 1) }) { Icon(Icons.Filled.Add, "More") }
     }
 }

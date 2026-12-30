@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -96,7 +98,7 @@ fun ProgressionsCard(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add step") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { adding = true }) { Icon(Icons.Filled.Add, "Add step") }
             }
             if (active.isNotEmpty()) VSpace(4.dp)
             active.forEachIndexed { i, p ->
@@ -161,8 +163,8 @@ fun ProgressionsCard(
             onDismissRequest = { removing = null },
             title = { Text("Remove ${p.name}?") },
             text = { Text("Workouts done at this step keep their label and records.") },
-            confirmButton = { TextButton(onClick = { removing = null; onRemove(p) }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { removing = null; onRemove(p) }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { removing = null }) { Text("Cancel") } },
         )
     }
     if (labelling) LabelHistoryDialog(unlabelledWorkouts, active, e.currentProgressionId, onDismiss = { labelling = false }, onLabel = { labelling = false; onLabelHistory(it) })
@@ -172,7 +174,7 @@ fun ProgressionsCard(
 private fun StepMenu(canMoveUp: Boolean, canMoveDown: Boolean, onEdit: () -> Unit, onMove: (Int) -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Step options") }
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { open = true }) { Icon(Icons.Filled.MoreVert, "Step options") }
         Menu(expanded = open, onDismissRequest = { open = false }) {
             item("Edit", Icons.Filled.Edit) { open = false; onEdit() }
             if (canMoveUp) item("Move earlier", Icons.Filled.ArrowUpward) { open = false; onMove(-1) }
@@ -208,8 +210,8 @@ private fun LabelHistoryDialog(count: Int, steps: List<ProgressionEntity>, curre
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { pick?.let(onLabel) }, enabled = pick != null) { Text("Label them") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Leave unlabelled") } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { pick?.let(onLabel) }, enabled = pick != null) { Text("Label them") } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Leave unlabelled") } },
     )
 }
 
@@ -267,8 +269,8 @@ private fun StepEditorSheet(
             }
             VSpace(16.dp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = { onSave(name.trim(), notes.trim(), parse(start), parse(advance)) }, enabled = name.isNotBlank()) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                Button(shapes = ButtonDefaults.shapes(), onClick = { onSave(name.trim(), notes.trim(), parse(start), parse(advance)) }, enabled = name.isNotBlank()) {
                     Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Text("Save", Modifier.padding(start = 8.dp))
                 }
             }
