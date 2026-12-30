@@ -2,6 +2,10 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.34 (2026-12-29)
+
+- Add a Create a program button to the Workout tab (#46)
+
 ## 1.0.33 (2026-12-29)
 
 - Put the Add exercises button back to its earlier size (#45)
