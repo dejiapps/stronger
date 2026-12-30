@@ -698,7 +698,7 @@ fun SessionEditorScreen(
             // Holds the last drag while fading away.
             var shownDrag by remember { mutableStateOf<ReorderState?>(null) }
             reordering?.let { shownDrag = it }
-            AnimatedVisibility(reordering != null, enter = fadeIn(tween(120)), exit = fadeOut(tween(180))) {
+            AnimatedVisibility(reordering != null, enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()), exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec())) {
                 shownDrag?.let { ReorderList(it, nameOf = { ex -> exercises[ex.exerciseId]?.name ?: "Exercise" }) }
             }
         }
