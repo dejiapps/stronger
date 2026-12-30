@@ -1,6 +1,6 @@
 package app.stronger.ui.workout
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import app.stronger.data.isWorking
 import androidx.compose.foundation.verticalScroll
@@ -78,10 +78,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -594,77 +591,27 @@ private fun ExerciseMenu(
     onOpenExercise: () -> Unit,
 ) {
     val superset = ex.supersetId != null
-    DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(if (ex.note.isEmpty()) "Add note" else "Edit note") },
-            leadingIcon = { Icon(Icons.Outlined.StickyNote2, null) },
-            onClick = { onDismiss(); onEditNote() },
-        )
-        if (canSticky) DropdownMenuItem(
-            text = { Text(if (!hasSticky) "Add sticky note" else "Edit sticky note") },
-            leadingIcon = { Icon(Icons.Outlined.PushPin, null) },
-            onClick = { onDismiss(); onEditSticky() },
-        )
+    Menu(expanded = expanded, onDismissRequest = onDismiss) {
+        item(if (ex.note.isEmpty()) "Add note" else "Edit note", Icons.Outlined.StickyNote2) { onDismiss(); onEditNote() }
+        if (canSticky) item(if (!hasSticky) "Add sticky note" else "Edit sticky note", Icons.Outlined.PushPin) { onDismiss(); onEditSticky() }
         if (session.exercises.size > 1) {
             if (superset) {
-                DropdownMenuItem(
-                    text = { Text("Remove from superset") }, leadingIcon = { Icon(Icons.Filled.LinkOff, null) },
-                    onClick = { onDismiss(); store.update { it.removeFromSuperset(ex.key) } },
-                )
+                item("Remove from superset", Icons.Filled.LinkOff) { onDismiss(); store.update { it.removeFromSuperset(ex.key) } }
             }
-            DropdownMenuItem(
-                text = { Text(if (superset) "Add to superset…" else "Superset with…") },
-                leadingIcon = { Icon(Icons.Filled.Link, null) },
-                onClick = { onDismiss(); onDialog(ExerciseDialog.SUPERSET) },
-            )
+            item(if (superset) "Add to superset…" else "Superset with…", Icons.Filled.Link) { onDismiss(); onDialog(ExerciseDialog.SUPERSET) }
         }
-        if (index > 0) DropdownMenuItem(
-            text = { Text("Move up") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
-            onClick = { onDismiss(); store.update { it.moveExercise(ex.key, -1) } },
-        )
-        if (index < session.exercises.lastIndex) DropdownMenuItem(
-            text = { Text("Move down") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
-            onClick = { onDismiss(); store.update { it.moveExercise(ex.key, 1) } },
-        )
-        if (session.sections.isNotEmpty()) DropdownMenuItem(
-            text = { Text("Move to section…") }, leadingIcon = { Icon(Icons.Filled.ViewAgenda, null) },
-            onClick = { onDismiss(); onDialog(ExerciseDialog.SECTION) },
-        )
-        DropdownMenuItem(
-            text = { Text("Replace exercise") }, leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
-            onClick = { onDismiss(); onReplace() },
-        )
-        if (info?.equipment == Equipment.BARBELL) DropdownMenuItem(
-            text = { Text("Plate calculator") }, leadingIcon = { Icon(Icons.Filled.Calculate, null) },
-            onClick = { onDismiss(); onDialog(ExerciseDialog.PLATES) },
-        )
-        if (canPickMachine) DropdownMenuItem(
-            text = { Text("Count plates") }, leadingIcon = { Icon(Icons.Filled.FitnessCenter, null) },
-            onClick = { onDismiss(); onDialog(ExerciseDialog.MACHINE) },
-        )
-        if (canTarget) DropdownMenuItem(
-            text = { Text("Rep targets") }, leadingIcon = { Icon(Icons.Filled.TrackChanges, null) },
-            onClick = { onDismiss(); onDialog(ExerciseDialog.TARGETS) },
-        )
-        if (live && session.pool != null) DropdownMenuItem(
-            text = { Text("Swap for another from pool") }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) },
-            enabled = session.poolLeft.isNotEmpty(),
-            onClick = { onDismiss(); store.update { it.swapFromPool(ex.key) } },
-        )
-        if (info != null) DropdownMenuItem(
-            text = { Text("Focus metrics") }, leadingIcon = { Icon(Icons.Filled.Insights, null) },
-            onClick = { onDismiss(); onDialog(ExerciseDialog.FOCUS) },
-        )
-        DropdownMenuItem(
-            text = { Text("Exercise details") }, leadingIcon = { Icon(Icons.Filled.Info, null) },
-            onClick = { onDismiss(); onOpenExercise() },
-        )
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text("Remove exercise", color = MaterialTheme.colorScheme.error) },
-            leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-            onClick = { onDismiss(); store.update { it.removeExercise(ex.key) } },
-        )
+        if (index > 0) item("Move up", Icons.Filled.ArrowUpward) { onDismiss(); store.update { it.moveExercise(ex.key, -1) } }
+        if (index < session.exercises.lastIndex) item("Move down", Icons.Filled.ArrowDownward) { onDismiss(); store.update { it.moveExercise(ex.key, 1) } }
+        if (session.sections.isNotEmpty()) item("Move to section…", Icons.Filled.ViewAgenda) { onDismiss(); onDialog(ExerciseDialog.SECTION) }
+        item("Replace exercise", Icons.Filled.SwapHoriz) { onDismiss(); onReplace() }
+        if (info?.equipment == Equipment.BARBELL) item("Plate calculator", Icons.Filled.Calculate) { onDismiss(); onDialog(ExerciseDialog.PLATES) }
+        if (canPickMachine) item("Count plates", Icons.Filled.FitnessCenter) { onDismiss(); onDialog(ExerciseDialog.MACHINE) }
+        if (canTarget) item("Rep targets", Icons.Filled.TrackChanges) { onDismiss(); onDialog(ExerciseDialog.TARGETS) }
+        if (live && session.pool != null) item("Swap for another from pool", Icons.Filled.Shuffle, enabled = session.poolLeft.isNotEmpty()) { onDismiss(); store.update { it.swapFromPool(ex.key) } }
+        if (info != null) item("Focus metrics", Icons.Filled.Insights) { onDismiss(); onDialog(ExerciseDialog.FOCUS) }
+        item("Exercise details", Icons.Filled.Info) { onDismiss(); onOpenExercise() }
+        group()
+        item("Remove exercise", Icons.Filled.Delete, danger = true) { onDismiss(); store.update { it.removeExercise(ex.key) } }
     }
 }
 
@@ -881,32 +828,21 @@ private fun SetRow(
                         tint = MaterialTheme.colorScheme.tertiary,
                     )
                 }
-                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
+                Menu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                     SetType.entries.forEach { t ->
-                        DropdownMenuItem(
-                            text = { Text(t.label) },
-                            leadingIcon = { Text(t.short.ifEmpty { "1" }, style = MaterialTheme.typography.titleSmallEmphasized) },
-                            trailingIcon = { if (t == set.type) Icon(Icons.Filled.Check, null) },
-                            onClick = { typeMenu = false; onChange { it.copy(type = t) } },
-                        )
+                        item(
+                            t.label, selected = t == set.type,
+                            leading = { Text(t.short.ifEmpty { "1" }, style = MaterialTheme.typography.titleSmallEmphasized) },
+                        ) { typeMenu = false; onChange { it.copy(type = t) } }
                     }
-                    if (onEffort != null) DropdownMenuItem(
-                        text = { Text("Reps in reserve") },
-                        leadingIcon = { Icon(Icons.Filled.Speed, null) },
-                        trailingIcon = { set.rir?.let { Text(if (it >= RIR_MAX) "$RIR_MAX+" else "$it") } },
-                        onClick = { typeMenu = false; onEffort() },
-                    )
-                    if (onRestPause != null) DropdownMenuItem(
-                        text = { Text("Add rest-pause") },
-                        leadingIcon = { Icon(Icons.Filled.Pause, null) },
-                        onClick = { typeMenu = false; onRestPause() },
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("Delete set", color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                        onClick = { typeMenu = false; onDelete() },
-                    )
+                    if (onEffort != null || onRestPause != null) group()
+                    if (onEffort != null) item(
+                        "Reps in reserve", Icons.Filled.Speed,
+                        trailing = set.rir?.let { { Text(if (it >= RIR_MAX) "$RIR_MAX+" else "$it") } },
+                    ) { typeMenu = false; onEffort() }
+                    if (onRestPause != null) item("Add rest-pause", Icons.Filled.Pause) { typeMenu = false; onRestPause() }
+                    group()
+                    item("Delete set", Icons.Filled.Delete, danger = true) { typeMenu = false; onDelete() }
                 }
             }
             if (live) {
@@ -1065,21 +1001,19 @@ private fun PauseChip(reps: Int, onSet: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         InputChip(selected = open, onClick = { open = true }, label = { Text("+$reps") })
-        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = open, onDismissRequest = { open = false }) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onSet(reps - 1) }, enabled = reps > 1) { Icon(Icons.Filled.Remove, "One rep fewer") }
-                Text(
-                    if (reps == 1) "1 rep" else "$reps reps", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-                IconButton(onClick = { onSet(reps + 1) }) { Icon(Icons.Filled.Add, "One rep more") }
+        Menu(expanded = open, onDismissRequest = { open = false }) {
+            custom {
+                Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onSet(reps - 1) }, enabled = reps > 1) { Icon(Icons.Filled.Remove, "One rep fewer") }
+                    Text(
+                        if (reps == 1) "1 rep" else "$reps reps", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    IconButton(onClick = { onSet(reps + 1) }) { Icon(Icons.Filled.Add, "One rep more") }
+                }
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text("Remove rest-pause", color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                onClick = { open = false; onSet(0) },
-            )
+            group()
+            item("Remove rest-pause", Icons.Filled.Delete, danger = true) { open = false; onSet(0) }
         }
     }
 }

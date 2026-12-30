@@ -1,6 +1,6 @@
 package app.stronger.ui.workout
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +49,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -454,17 +452,10 @@ fun ProgramsScreen(nav: Nav) {
                             Text(p.title, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                             Box {
                                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
-                                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                                    DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { Icon(Icons.Filled.Edit, null) }, onClick = { menu = false; nav.program(p.id) })
-                                    DropdownMenuItem(
-                                        text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
-                                        onClick = { menu = false; scope.launch { c.repo.duplicateProgram(p.id) } },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                                        leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                        onClick = { menu = false; deleting = p },
-                                    )
+                                Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    item("Edit", Icons.Filled.Edit) { menu = false; nav.program(p.id) }
+                                    item("Duplicate", Icons.Filled.ContentCopy) { menu = false; scope.launch { c.repo.duplicateProgram(p.id) } }
+                                    item("Delete", Icons.Filled.Delete, danger = true) { menu = false; deleting = p }
                                 }
                             }
                         }
@@ -538,16 +529,9 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                         }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Program options") }
-                            DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Duplicate") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
-                                    onClick = { menu = false; scope.launch { c.repo.duplicateProgram(id); nav.back() } },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                    onClick = { menu = false; deleting = true },
-                                )
+                            Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                                item("Duplicate", Icons.Filled.ContentCopy) { menu = false; scope.launch { c.repo.duplicateProgram(id); nav.back() } }
+                                item("Delete", Icons.Filled.Delete, danger = true) { menu = false; deleting = true }
                             }
                         }
                     }
@@ -570,16 +554,9 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                         FilledTonalIconButton(onClick = { picking = Picking(week = w) }) { Icon(Icons.Filled.Add, "Add day to week ${w + 1}") }
                         Box {
                             IconButton(onClick = { weekMenu = true }) { Icon(Icons.Filled.MoreVert, "Week ${w + 1} options") }
-                            DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = weekMenu, onDismissRequest = { weekMenu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Duplicate week") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
-                                    onClick = { weekMenu = false; edit { it.duplicateWeek(w) } },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Delete week", color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                    onClick = { weekMenu = false; edit { it.removeWeek(w) } },
-                                )
+                            Menu(expanded = weekMenu, onDismissRequest = { weekMenu = false }) {
+                                item("Duplicate week", Icons.Filled.ContentCopy) { weekMenu = false; edit { it.duplicateWeek(w) } }
+                                item("Delete week", Icons.Filled.Delete, danger = true) { weekMenu = false; edit { it.removeWeek(w) } }
                             }
                         }
                     }
@@ -615,49 +592,27 @@ fun ProgramEditorScreen(id: Long, nav: Nav) {
                             }
                             Box {
                                 IconButton(onClick = { dayMenu = true }) { Icon(Icons.Filled.MoreVert, "Day ${d + 1} options") }
-                                DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
+                                Menu(expanded = dayMenu, onDismissRequest = { dayMenu = false }) {
                                     if (t != null) {
-                                        DropdownMenuItem(
-                                            text = { Text("Edit workout") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
-                                            onClick = { dayMenu = false; nav.template(t.id) },
-                                        )
+                                        item("Edit workout", Icons.Filled.Edit) { dayMenu = false; nav.template(t.id) }
                                     }
-                                    DropdownMenuItem(
-                                        text = { Text("Change workout") }, leadingIcon = { Icon(Icons.Filled.SwapHoriz, null) },
-                                        onClick = { dayMenu = false; picking = Picking(dayKey = day.key) },
-                                    )
+                                    item("Change workout", Icons.Filled.SwapHoriz) { dayMenu = false; picking = Picking(dayKey = day.key) }
                                     if (t != null) {
-                                        DropdownMenuItem(
-                                            text = { Text("Make its own copy") }, leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
-                                            onClick = {
-                                                dayMenu = false
-                                                scope.launch { c.repo.duplicateTemplate(t.id)?.let { copy -> c.repo.editProgramWeeks(id) { it.setDayTemplate(day.key, copy) } } }
-                                            },
-                                        )
+                                        item("Make its own copy", Icons.Filled.ContentCopy) {
+                                            dayMenu = false
+                                            scope.launch { c.repo.duplicateTemplate(t.id)?.let { copy -> c.repo.editProgramWeeks(id) { it.setDayTemplate(day.key, copy) } } }
+                                        }
                                         if (day.key != next?.key) {
-                                            DropdownMenuItem(
-                                                text = { Text("Make next up") }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) },
-                                                onClick = { dayMenu = false; scope.launch { c.repo.setNextProgramDay(id, day.key) } },
-                                            )
+                                            item("Make next up", Icons.Filled.PlayArrow) { dayMenu = false; scope.launch { c.repo.setNextProgramDay(id, day.key) } }
                                         }
                                     }
                                     if (d > 0) {
-                                        DropdownMenuItem(
-                                            text = { Text("Move up") }, leadingIcon = { Icon(Icons.Filled.ArrowUpward, null) },
-                                            onClick = { dayMenu = false; edit { it.moveDay(day.key, -1) } },
-                                        )
+                                        item("Move up", Icons.Filled.ArrowUpward) { dayMenu = false; edit { it.moveDay(day.key, -1) } }
                                     }
                                     if (d < week.days.lastIndex) {
-                                        DropdownMenuItem(
-                                            text = { Text("Move down") }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) },
-                                            onClick = { dayMenu = false; edit { it.moveDay(day.key, 1) } },
-                                        )
+                                        item("Move down", Icons.Filled.ArrowDownward) { dayMenu = false; edit { it.moveDay(day.key, 1) } }
                                     }
-                                    DropdownMenuItem(
-                                        text = { Text("Remove day", color = MaterialTheme.colorScheme.error) },
-                                        leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                        onClick = { dayMenu = false; edit { it.removeDay(day.key) } },
-                                    )
+                                    item("Remove day", Icons.Filled.Delete, danger = true) { dayMenu = false; edit { it.removeDay(day.key) } }
                                 }
                             }
                         }

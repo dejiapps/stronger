@@ -1,6 +1,6 @@
 package app.stronger.ui.exercises
 
-import app.stronger.ui.theme.menu
+import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
 import app.stronger.data.repRecords
@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingFlat
@@ -42,8 +41,6 @@ import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -162,14 +159,8 @@ fun ExercisesScreen(nav: Nav) {
                 actions = {
                     Box {
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
-                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                            Sort.entries.forEach { s ->
-                                DropdownMenuItem(
-                                    text = { Text(s.label) },
-                                    trailingIcon = { if (s == sort) Icon(Icons.Filled.Check, null) },
-                                    onClick = { sort = s; sortMenu = false },
-                                )
-                            }
+                        Menu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            Sort.entries.forEach { s -> item(s.label, selected = s == sort) { sort = s; sortMenu = false } }
                         }
                     }
                     SettingsButton(nav)
@@ -379,17 +370,9 @@ fun ExerciseDetailScreen(id: Long, nav: Nav) {
                     IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit exercise") }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
-                        DropdownMenu(containerColor = MaterialTheme.colorScheme.menu, expanded = menu, onDismissRequest = { menu = false }) {
-                            if (canCountPlates(e)) DropdownMenuItem(
-                                text = { Text("Count plates") },
-                                leadingIcon = { Icon(Icons.Outlined.FitnessCenter, null) },
-                                onClick = { menu = false; machineSheet = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete exercise", color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                                onClick = { menu = false; confirmDelete = true },
-                            )
+                        Menu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (canCountPlates(e)) item("Count plates", Icons.Outlined.FitnessCenter) { menu = false; machineSheet = true }
+                            item("Delete exercise", Icons.Filled.Delete, danger = true) { menu = false; confirmDelete = true }
                         }
                     }
                 },
