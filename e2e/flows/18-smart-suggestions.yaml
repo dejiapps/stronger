@@ -22,10 +22,13 @@ appId: ${APP_ID}
     timeout: 20000
 - back
 - assertVisible: "Push A"
+# Back to the top of the list: stopping as soon as the card's title shows can leave its Dismiss
+# button under the app bar, where a tap doesn't reach it.
 - scrollUntilVisible:
-    element: "No legs in 11 days"
+    element: "Start an empty workout"
     direction: UP
     timeout: 30000
+- assertVisible: "No legs in 11 days"
 
 # Early in the month last month's recap card (also with a Dismiss button) can sit above it.
 - runFlow:

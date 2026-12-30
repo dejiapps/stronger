@@ -1,5 +1,27 @@
 package app.stronger.ui.components
 
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.text.font.FontWeight
+import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -98,11 +120,51 @@ fun ToastHost(toaster: Toaster, modifier: Modifier = Modifier) {
         if (current != null) { delay(current.durationMs); queue.remove(current) }
     }
 
+    SlideUp(current, key = { it.key ?: it.id }, modifier) { toast ->
+        val error = toast.tone == ToastTone.Error
+        MessagePill(toast.message, icon = toast.icon, error = error, onDismiss = { queue.remove(toast) }, dismissOnTap = true)
+    }
+}
+
+/**
+ * Shows [state]'s snackbars as the same pill as the toasts, with the action ("Undo") as a button
+ * inside it. Stays as long as Material's own host would: longer with an action, and longer still
+ * for TalkBack or the system's "time to take action" setting.
+ */
+@Composable
+fun PillSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    val current = state.currentSnackbarData
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(current) {
+        val visuals = current?.visuals ?: return@LaunchedEffect
+        val ms = when (visuals.duration) {
+            SnackbarDuration.Indefinite -> return@LaunchedEffect
+            SnackbarDuration.Long -> 10_000L
+            SnackbarDuration.Short -> 4_000L
+        }
+        delay(
+            accessibility?.calculateRecommendedTimeoutMillis(ms, containsIcons = false, containsText = true, containsControls = visuals.actionLabel != null)
+                ?: ms,
+        )
+        current.dismiss()
+    }
+    SlideUp(current, key = { it }, modifier) { data ->
+        MessagePill(
+            data.visuals.message,
+            action = data.visuals.actionLabel, onAction = { data.performAction() },
+            onDismiss = { data.dismiss() },
+        )
+    }
+}
+
+/** Slides whatever [target] is up from the bottom edge, and back down when it goes. */
+@Composable
+private fun <T : Any> SlideUp(target: T?, key: (T) -> Any, modifier: Modifier, content: @Composable (T) -> Unit) {
     val slideIn = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     AnimatedContent(
-        targetState = current,
-        // A same-key replacement swaps its text in place rather than sliding out and back in.
-        contentKey = { it?.key ?: it?.id },
+        targetState = target,
+        // A replacement with the same key swaps its text in place rather than sliding out and back in.
+        contentKey = { it?.let(key) },
         transitionSpec = {
             (slideInVertically(slideIn) { it } + fadeIn() + scaleIn(initialScale = 0.9f))
                 .togetherWith(slideOutVertically { it } + fadeOut())
@@ -110,32 +172,90 @@ fun ToastHost(toaster: Toaster, modifier: Modifier = Modifier) {
         },
         contentAlignment = Alignment.BottomCenter,
         modifier = modifier.fillMaxWidth(),
-        label = "toast",
-    ) { toast ->
+        label = "message",
+    ) { shown ->
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-            if (toast != null) ToastCard(toast, onDismiss = { queue.remove(toast) })
+            if (shown != null) content(shown)
         }
     }
 }
 
+/**
+ * The pill every in-app message comes in, after 4.Do's: dark on a light theme and light on a dark
+ * one, with its action as a filled pill at the end. Swipe it down to send it away.
+ */
 @Composable
-private fun ToastCard(toast: Toast, onDismiss: () -> Unit) {
-    val error = toast.tone == ToastTone.Error
+private fun MessagePill(
+    message: String,
+    icon: ImageVector? = null,
+    error: Boolean = false,
+    action: String? = null,
+    onAction: () -> Unit = {},
+    dismissOnTap: Boolean = false,
+    onDismiss: () -> Unit,
+) {
+    val density = LocalDensity.current
+    // Follows the finger downwards only. Let go past the threshold, or with a flick, and it's
+    // dismissed from where it is; otherwise it springs back.
+    var dragPx by remember { mutableFloatStateOf(0f) }
+    val dragState = rememberDraggableState { dragPx = (dragPx + it).coerceAtLeast(0f) }
+    val shape = CircleShape
+    val color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.inverseSurface
+    val content = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.inverseOnSurface
     Surface(
-        onClick = onDismiss,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.inverseSurface,
-        contentColor = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.inverseOnSurface,
+        shape = shape,
+        color = color,
+        contentColor = content,
+        tonalElevation = 3.dp,
         shadowElevation = 6.dp,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).widthIn(max = 480.dp)
-            .semantics { liveRegion = if (error) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .offset { IntOffset(0, dragPx.roundToInt()) }
+            .draggable(
+                state = dragState,
+                orientation = Orientation.Vertical,
+                onDragStopped = { velocity ->
+                    if (dragPx > with(density) { 24.dp.toPx() } || velocity > with(density) { 500.dp.toPx() }) onDismiss()
+                    else animate(dragPx, 0f, velocity) { value, _ -> dragPx = value.coerceAtLeast(0f) }
+                },
+            )
+            .widthIn(max = 480.dp)
+            .clip(shape)
+            .then(if (dismissOnTap) Modifier.clickable(onClick = onDismiss) else Modifier)
+            .semantics {
+                liveRegion = if (error) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                dismiss { onDismiss(); true }
+            },
     ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            toast.icon?.let {
-                Icon(it, null, Modifier.size(20.dp), tint = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.inversePrimary)
-                HSpace(12.dp)
+        Row(
+            // With a button at the end, the gap after it matches the gap above and below it.
+            Modifier.heightIn(min = 48.dp).padding(start = if (icon != null) 14.dp else 20.dp, end = if (action != null) 4.dp else 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(20.dp), tint = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.inversePrimary)
+                HSpace(8.dp)
             }
-            Text(toast.message, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                message,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                // Gives way to the button, never the other way round.
+                modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp),
+            )
+            if (action != null) {
+                // A pill inside the pill: filled, in the outer pill's colours turned around, so it reads as a button.
+                Button(
+                    onClick = onAction,
+                    shape = shape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.inversePrimary,
+                        contentColor = MaterialTheme.colorScheme.inverseSurface,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 10.dp),
+                ) { Text(action, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) }
+            }
         }
     }
 }

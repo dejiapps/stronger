@@ -1,5 +1,6 @@
 package app.stronger.ui.history
 
+import app.stronger.ui.components.PillSnackbarHost
 import app.stronger.ui.components.Menu
 import app.stronger.ui.theme.dialog
 import app.stronger.ui.SettingsButton
@@ -53,7 +54,6 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -471,7 +471,7 @@ fun WorkoutDetailScreen(id: Long, nav: Nav) {
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { PillSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(top = padding.calculateTopPadding() + 4.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),

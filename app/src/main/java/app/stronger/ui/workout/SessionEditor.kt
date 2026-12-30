@@ -92,7 +92,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -166,6 +165,7 @@ import app.stronger.data.tracksEffort
 import app.stronger.data.updateSet
 import app.stronger.data.addPause
 import app.stronger.ui.Nav
+import app.stronger.ui.components.PillSnackbarHost
 import app.stronger.ui.components.VSpace
 import app.stronger.ui.formatClock
 import app.stronger.ui.formatDate
@@ -663,7 +663,7 @@ fun SessionEditorScreen(
                 Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-            SnackbarHost(snackbar)
+            PillSnackbarHost(snackbar)
             if (clock != null) {
                 // Holds the pause while sliding away, so its clock doesn't jump.
                 var shownPause by remember { mutableStateOf(session.pausedSince) }
