@@ -37,7 +37,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.MediumExtendedFloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -188,7 +188,7 @@ fun ExercisePickerDialog(
             },
             floatingActionButton = {
                 AnimatedVisibility(picked.isNotEmpty(), enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                    MediumExtendedFloatingActionButton(
+                    ExtendedFloatingActionButton(
                         onClick = { onPicked(picked.toList()) },
                         icon = { Icon(Icons.Filled.Add, null) },
                         text = { Text(if (picked.size == 1) "Add 1 exercise" else "Add ${picked.size} exercises") },
