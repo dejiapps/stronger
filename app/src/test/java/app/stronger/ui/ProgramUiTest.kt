@@ -48,12 +48,10 @@ class ProgramUiTest : AppUi() {
 
     @Test fun aProgramTakesTheTemplatesPlaceAndFollowsWhatYouFinish() {
         val c = start()
-        // Without a program the tab is as it was: the templates, and a way to programs.
+        // Without a program the tab has the templates, and a button that makes a program and opens it.
         assertEquals(1, shown("Templates"))
         assertEquals(1, shown("Upper"))
-        tap("Programs")
-        assertEquals(1, shown("No programs yet"))
-
+        assertEquals("no list of programs to go to yet", 0, shown("All programs"))
         tap("Create a program")
         assertEquals(1, shown("Week 1"))
         tap("Add day to week 1"); tap("Upper")
@@ -62,7 +60,7 @@ class ProgramUiTest : AppUi() {
         assertEquals("the first program is the one you're doing", true, program.isCurrent)
         assertEquals(2, await { c.repo.program(program.id).first()!!.weeks().dayRefs().size })
 
-        tap("Back"); tap("Back")
+        tap("Back")
         assertEquals("the program has the templates' place", 1, shown("Program"))
         assertEquals(1, shown("Next up · Day 1"))
         assertEquals("the templates are a tap away", 1, shown("Templates"))
@@ -96,9 +94,9 @@ class ProgramUiTest : AppUi() {
         val ids = await { c.db.exercises().all().associate { it.name to it.id } }
         val upper = await { c.repo.templates.first().first { it.name == "Upper" } }
         fun saved() = await { c.repo.templateExercises(c.repo.template(upper.id)!!).map { it.exerciseId } }
-        tap("Programs"); tap("Create a program")
+        tap("Create a program")
         tap("Add day to week 1"); tap("Upper")
-        tap("Back"); tap("Back")
+        tap("Back")
         tap("Start workout")
 
         // Just this session: the workout changes, the program's workout doesn't.
