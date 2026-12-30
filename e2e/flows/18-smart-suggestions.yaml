@@ -10,8 +10,10 @@
 appId: ${APP_ID}
 ---
 - runFlow: ../shared/launch.yaml
-- extendedWaitUntil:
-    visible: "Up next"
+# The templates start below the suggestion cards and the "Create a program" row, so scroll to them.
+- scrollUntilVisible:
+    element: "Up next"
+    direction: DOWN
     timeout: 30000
 # Which template is up next: the order sheet says so in words.
 - tapOn: "How templates are ordered"
@@ -19,10 +21,11 @@ appId: ${APP_ID}
     visible: 'Right now: Push A is up next\.'
     timeout: 20000
 - back
-- extendedWaitUntil:
-    visible: "No legs in 11 days"
-    timeout: 30000
 - assertVisible: "Push A"
+- scrollUntilVisible:
+    element: "No legs in 11 days"
+    direction: UP
+    timeout: 30000
 
 # Early in the month last month's recap card (also with a Dismiss button) can sit above it.
 - runFlow:
@@ -41,8 +44,9 @@ appId: ${APP_ID}
 # Still gone after the app is closed and reopened.
 - killApp
 - launchApp
-- extendedWaitUntil:
-    visible: "Up next"
+- scrollUntilVisible:
+    element: "Up next"
+    direction: DOWN
     timeout: 60000
 - assertVisible: "Push A"
 - assertNotVisible: "No legs in 11 days"
