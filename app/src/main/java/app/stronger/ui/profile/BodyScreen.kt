@@ -32,7 +32,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import app.stronger.ui.theme.dialog
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -122,7 +122,7 @@ fun BodyScreen(nav: Nav) {
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            MediumExtendedFloatingActionButton(
                 onClick = { editing = MeasurementEntity(kind = kind, takenAt = System.currentTimeMillis(), value = 0.0) },
                 icon = { Icon(Icons.Filled.Add, null) },
                 text = { Text("Log ${kind.label.lowercase()}") },
