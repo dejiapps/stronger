@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -158,6 +160,7 @@ fun WorkoutHomeScreen(nav: Nav) {
     // Null until read, so the templates don't flash by before the program that replaces them.
     val programs by c.repo.programs.collectAsStateWithLifecycle(null)
     val current = programs?.firstOrNull { it.isCurrent }
+    var creatingProgram by remember { mutableStateOf(false) }
     val workouts by c.repo.workouts.collectAsStateWithLifecycle(emptyList())
     val exercises by c.repo.exerciseIndex.collectAsStateWithLifecycle(emptyMap())
     val settings by c.settings.settings.collectAsStateWithLifecycle(AppSettings())
@@ -304,8 +307,45 @@ fun WorkoutHomeScreen(nav: Nav) {
                 }
             } else if (programs != null) {
                 item {
+                    SectionHeader("Program") {
+                        if (programs.orEmpty().isNotEmpty()) TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.programs() }) { Text("All programs") }
+                    }
+                }
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.card),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    ) {
+                        Column(Modifier.padding(20.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.EventRepeat, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                HSpace(16.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text("Follow a program", style = MaterialTheme.typography.titleMediumEmphasized)
+                                    Text(
+                                        "Weeks of workouts in a set order. Stronger shows which one is next.",
+                                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            VSpace(16.dp)
+                            FilledTonalButton(
+                                shapes = ButtonDefaults.shapes(),
+                                // One program per tap, however fast the second one comes.
+                                onClick = {
+                                    if (!creatingProgram) {
+                                        creatingProgram = true
+                                        scope.launch { nav.program(c.repo.createProgram()); creatingProgram = false }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Create a program") }
+                        }
+                    }
+                }
+                item {
                     SectionHeader("Templates") {
-                        TextButton(shapes = ButtonDefaults.shapes(), onClick = { nav.programs() }) { Text("Programs") }
                         IconButton(shapes = IconButtonDefaults.shapes(), onClick = { orderInfo = true }) { Icon(Icons.Outlined.Info, "How templates are ordered") }
                         FilledTonalIconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.template() }) { Icon(Icons.Filled.Add, "New template") }
                     }
