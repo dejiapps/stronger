@@ -2,7 +2,7 @@
 name: m3-expressive-compose
 description: >
   Build Material 3 Expressive UI in Jetpack Compose with code that compiles against
-  androidx.compose.material3 1.5.0-beta01 (this project's pin) and beta02. Knows which Expressive APIs are stable, which still
+  androidx.compose.material3 1.5.0 (this project's pin; written against beta01 and beta02). Knows which Expressive APIs are stable, which still
   need @OptIn(ExperimentalMaterial3ExpressiveApi::class), and which old APIs are deprecated.
   Use for MaterialExpressiveTheme, MotionScheme springs, MaterialShapes and shape morphing,
   emphasized typography, ButtonGroup, ToggleButton, SplitButton, FAB menu, floating toolbars,
@@ -18,7 +18,7 @@ metadata:
 M3 Expressive is an update to Material 3, not a new version. In Compose it ships in
 `androidx.compose.material3` **1.5.0**. This skill is checked against **1.5.0-beta02**. Every
 Kotlin block in `references/` is copied from a module that compiles against that version
-(`verify/` in the skill's repo). This project pins **1.5.0-beta01**, which is fine: the two betas have the
+(`verify/` in the skill's repo). This project pins **1.5.0** stable. The two betas have the
 same opt-ins (`references/api-status.md`). Don't bump it for this skill.
 
 ## Rules that matter most
