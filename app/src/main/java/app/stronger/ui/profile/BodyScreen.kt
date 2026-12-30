@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -116,7 +118,7 @@ fun BodyScreen(nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Body") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         floatingActionButton = {
@@ -269,10 +271,10 @@ fun MeasurementSheet(
             )
             VSpace(16.dp)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                if (onDelete != null) TextButton(shapes = ButtonDefaults.shapes(), onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
-                    Button(enabled = value != null, onClick = ::save) { Text("Save") }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                    Button(shapes = ButtonDefaults.shapes(), enabled = value != null, onClick = ::save) { Text("Save") }
                 }
             }
         }
@@ -291,12 +293,12 @@ fun MeasurementSheet(
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     state.selectedDateMillis?.let { date = java.time.Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     picking = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { picking = false }) { Text("Cancel") } },
             colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.dialog),
         ) { DatePicker(state, colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.dialog)) }
     }

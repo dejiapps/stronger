@@ -150,6 +150,7 @@ private fun NavBarPill(items: List<NavBarItem>, selectedIndex: Int, hideLabel: B
             val labelWidth by animateDpAsState(if (showLabel) LabelWidth else 0.dp, bouncy(), label = "label")
             val content = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background
             IconButton(
+                shapes = IconButtonDefaults.shapes(),
                 onClick = {
                     if (!selected) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     item.onClick()

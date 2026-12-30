@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -68,9 +69,9 @@ internal fun UpdateDialog(updater: Updater) {
             }
         },
         confirmButton = {
-            if (!busy) Button(onClick = { started = true; updater.checkAndUpdate() }) { Text(if (failed == null) "Update" else "Try again") }
+            if (!busy) Button(shapes = ButtonDefaults.shapes(), onClick = { started = true; updater.checkAndUpdate() }) { Text(if (failed == null) "Update" else "Try again") }
         },
         // The download carries on when hidden; its notification brings up the install.
-        dismissButton = { TextButton(onClick = updater::closePrompt) { Text(if (busy) "Hide" else "Later") } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = updater::closePrompt) { Text(if (busy) "Hide" else "Later") } },
     )
 }

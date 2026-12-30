@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.InputChip
 import app.stronger.data.addPause
@@ -245,7 +246,7 @@ private fun NoteField(text: String, sticky: Boolean, onChange: (String) -> Unit,
                 },
             )
             if (onTogglePin != null) {
-                IconButton(onClick = onTogglePin, modifier = Modifier.size(40.dp)) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onTogglePin, modifier = Modifier.size(40.dp)) {
                     Icon(
                         if (sticky) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                         if (sticky) "Make this note for this workout only" else "Make this note sticky",
@@ -432,6 +433,7 @@ fun ExerciseBlock(
                     if (mode !is EditorMode.History) {
                         val restLabel = if (restSeconds > 0) formatClock(restSeconds.toLong()) else "Off"
                         TextButton(
+                            shapes = ButtonDefaults.shapes(),
                             onClick = { dialog = ExerciseDialog.REST },
                             modifier = Modifier.semantics { contentDescription = "Rest after $exerciseName, $restLabel" },
                         ) {
@@ -440,7 +442,7 @@ fun ExerciseBlock(
                         }
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "$exerciseName options") }
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "$exerciseName options") }
                         ExerciseMenu(
                             expanded = menu, onDismiss = { menu = false },
                             ex = ex, index = index, session = session, info = info, store = store,
@@ -550,6 +552,7 @@ fun ExerciseBlock(
                     }
                 }
                 TextButton(
+                    shapes = ButtonDefaults.shapes(),
                     onClick = { store.update { it.addSet(ex.key) } },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -694,7 +697,7 @@ private fun ExerciseDialogs(
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+                confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") } },
             )
         }
     }
@@ -877,7 +880,7 @@ private fun SetRow(
                         Modifier.weight(1f), label = "$spoken time", transformation = MinSecTransformation, same = { a, b -> digitsToSeconds(a) == digitsToSeconds(b) },
                     ) { t -> onChange { it.copy(seconds = digitsToSeconds(t)) } }
                     if (live) Box(Modifier.width(36.dp), contentAlignment = Alignment.Center) {
-                        if (onTime != null) IconButton(onClick = onTime, modifier = Modifier.size(36.dp)) {
+                        if (onTime != null) IconButton(shapes = IconButtonDefaults.shapes(), onClick = onTime, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 if (timing) Icons.Filled.Timer else Icons.Outlined.Timer, "$spoken timer",
                                 tint = if (timing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -953,7 +956,7 @@ private fun EffortPicker(selected: Int?, estimate: Int?, onPick: (Int) -> Unit, 
                 }
             }
         }
-        IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) { Icon(Icons.Filled.Close, "Skip", Modifier.size(18.dp)) }
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss, modifier = Modifier.size(36.dp)) { Icon(Icons.Filled.Close, "Skip", Modifier.size(18.dp)) }
     }
 }
 
@@ -987,7 +990,7 @@ private fun RestPauseRow(set: SessionSet, goal: Int?, onAdd: () -> Unit, onChang
                 label = { Text("$toGo to go") },
                 leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) },
             )
-            else IconButton(onClick = onAdd, modifier = Modifier.size(32.dp).align(Alignment.CenterVertically)) {
+            else IconButton(shapes = IconButtonDefaults.shapes(), onClick = onAdd, modifier = Modifier.size(32.dp).align(Alignment.CenterVertically)) {
                 Icon(Icons.Filled.Add, "Add rest-pause", Modifier.size(18.dp))
             }
         }
@@ -1004,12 +1007,12 @@ private fun PauseChip(reps: Int, onSet: (Int) -> Unit) {
         Menu(expanded = open, onDismissRequest = { open = false }) {
             custom {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { onSet(reps - 1) }, enabled = reps > 1) { Icon(Icons.Filled.Remove, "One rep fewer") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onSet(reps - 1) }, enabled = reps > 1) { Icon(Icons.Filled.Remove, "One rep fewer") }
                     Text(
                         if (reps == 1) "1 rep" else "$reps reps", style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                    IconButton(onClick = { onSet(reps + 1) }) { Icon(Icons.Filled.Add, "One rep more") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onSet(reps + 1) }) { Icon(Icons.Filled.Add, "One rep more") }
                 }
             }
             group()

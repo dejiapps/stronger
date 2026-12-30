@@ -48,6 +48,8 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilterChip
@@ -171,7 +173,7 @@ fun SettingsScreen(nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text("Settings") },
-                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->
@@ -496,7 +498,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { ui.sourceDialog = false }) { Text("Close") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { ui.sourceDialog = false }) { Text("Close") } },
         )
     }
     if (ui.barDialog) {
@@ -512,12 +514,12 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     text.toDoubleOrNull()?.takeIf { it >= 0 }?.let { v -> update { s -> s.copy(barWeightKg = s.unit.toKg(v)) } }
                     ui.barDialog = false
                 }) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { ui.barDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { ui.barDialog = false }) { Text("Cancel") } },
         )
     }
     ui.pendingRestore?.let { uri ->
@@ -527,7 +529,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
             title = { Text("Restore this backup?") },
             text = { Text("All workouts, templates and exercises on this phone are replaced by the ones in the backup.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     ui.pendingRestore = null
                     val files = context.applicationContext.contentResolver
                     ui.run(c.scope, "Restoring…", "Restore failed", "That file isn't a Stronger backup.") {
@@ -539,7 +541,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
                     }
                 }) { Text("Restore", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { ui.pendingRestore = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { ui.pendingRestore = null }) { Text("Cancel") } },
         )
     }
     if (ui.aboutSheet) AboutSheet(c.updater.currentVersion) { ui.aboutSheet = false }
@@ -563,7 +565,7 @@ private fun SettingsDialogs(settings: AppSettings, update: Update, ui: SettingsU
             onDismissRequest = { ui.message = null },
             title = { Text(title) },
             text = { Text(body) },
-            confirmButton = { TextButton(onClick = { ui.message = null }) { Text("OK") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { ui.message = null }) { Text("OK") } },
         )
     }
 }
@@ -579,9 +581,9 @@ private fun LazyListScope.group(title: String, rows: () -> List<@Composable (Pai
 @Composable
 private fun Stepper(value: String, minusLabel: String, plusLabel: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onMinus) { Icon(Icons.Filled.Remove, minusLabel) }
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onMinus) { Icon(Icons.Filled.Remove, minusLabel) }
         Text(value, style = MaterialTheme.typography.titleMediumEmphasized)
-        IconButton(onClick = onPlus) { Icon(Icons.Filled.Add, plusLabel) }
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onPlus) { Icon(Icons.Filled.Add, plusLabel) }
     }
 }
 

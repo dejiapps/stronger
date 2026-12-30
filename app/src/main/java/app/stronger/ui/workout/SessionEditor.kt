@@ -4,6 +4,7 @@ import app.stronger.ui.theme.dialog
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -538,8 +539,8 @@ fun SessionEditorScreen(
             TopAppBar(
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    if (live) IconButton(onClick = onClose) { Icon(Icons.Filled.KeyboardArrowDown, "Minimize workout") }
-                    else IconButton(onClick = { confirmLeave = true }) { Icon(Icons.Filled.Close, "Discard changes") }
+                    if (live) IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) { Icon(Icons.Filled.KeyboardArrowDown, "Minimize workout") }
+                    else IconButton(shapes = IconButtonDefaults.shapes(), onClick = { confirmLeave = true }) { Icon(Icons.Filled.Close, "Discard changes") }
                 },
                 title = {
                     when (mode) {
@@ -554,13 +555,13 @@ fun SessionEditorScreen(
                 },
                 actions = {
                     if (live) {
-                        IconButton(onClick = { if (session.isPaused) c.active.resume() else c.active.pause() }) {
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = { if (session.isPaused) c.active.resume() else c.active.pause() }) {
                             if (session.isPaused) Icon(Icons.Filled.PlayArrow, "Resume workout") else Icon(Icons.Filled.Pause, "Pause workout")
                         }
                         val restEndsAt = session.restEndsAt
                         val resting by remember(restEndsAt) { derivedStateOf { restEndsAt != null && restEndsAt > clock!!.value } }
                         if (resting && session.setTimer == null) RestPill(session, onClick = { restSheet = true })
-                        else IconButton(onClick = { timerSheet = true }) { Icon(Icons.Outlined.Timer, "Rest timer") }
+                        else IconButton(shapes = IconButtonDefaults.shapes(), onClick = { timerSheet = true }) { Icon(Icons.Outlined.Timer, "Rest timer") }
                     }
                     Button(
                         onClick = {
@@ -811,11 +812,11 @@ fun SessionEditorScreen(
             title = { Text("Cancel workout?") },
             text = { Text("Everything you logged in this workout will be thrown away.") },
             confirmButton = {
-                TextButton(onClick = { confirmDiscard = false; onDiscard() }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false; onDiscard() }) {
                     Text("Cancel workout", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep it") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDiscard = false }) { Text("Keep it") } },
         )
     }
     if (confirmLeave) {
@@ -823,8 +824,8 @@ fun SessionEditorScreen(
             containerColor = MaterialTheme.colorScheme.dialog,
             onDismissRequest = { confirmLeave = false },
             title = { Text("Discard changes?") },
-            confirmButton = { TextButton(onClick = { confirmLeave = false; onClose() }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmLeave = false; scope.launch { onSave() } }) { Text("Save") } },
+            confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmLeave = false; onClose() }) { Text("Discard") } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmLeave = false; scope.launch { onSave() } }) { Text("Save") } },
         )
     }
 }
@@ -837,11 +838,11 @@ private fun ReplaceForDialog(old: String, new: String, workout: String, onDismis
         onDismissRequest = onDismiss,
         title = { Text("Replace for how long?") },
         text = { Text("Do $new instead of $old just this session, or every time you do ${workout.ifBlank { "this workout" }}?") },
-        confirmButton = { TextButton(onClick = onEveryTime) { Text("Every time") } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onEveryTime) { Text("Every time") } },
         dismissButton = {
             Row {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                TextButton(onClick = onSession) { Text("Just this session") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Cancel") }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onSession) { Text("Just this session") }
             }
         },
     )
@@ -866,9 +867,9 @@ private fun FinishDialog(session: Session, onDismiss: () -> Unit, onFinish: () -
             )
         },
         confirmButton = {
-            if (done > 0) TextButton(onClick = onFinish) { Text("Finish") }
+            if (done > 0) TextButton(shapes = ButtonDefaults.shapes(), onClick = onFinish) { Text("Finish") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep going") } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text("Keep going") } },
     )
 }
 
@@ -906,8 +907,8 @@ private fun SuspectsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onFix) { Text("Fix them") } },
-        dismissButton = { TextButton(onClick = onKeep) { Text("They're right") } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onFix) { Text("Fix them") } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onKeep) { Text("They're right") } },
     )
 }
 
@@ -963,9 +964,9 @@ private fun WorkoutTimes(session: Session, editor: LocalEditor) {
     var picking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(session.startedAt.formatDate("EEEE, MMM d ·"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { picking = true }) { Text(session.startedAt.formatDate("h:mm a")) }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { picking = true }) { Text(session.startedAt.formatDate("h:mm a")) }
         Text("–", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { picking = false }) { Text(endedAt.formatDate("h:mm a")) }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = { picking = false }) { Text(endedAt.formatDate("h:mm a")) }
     }
     val start = picking ?: return
     val zone = ZoneId.systemDefault()
@@ -979,7 +980,7 @@ private fun WorkoutTimes(session: Session, editor: LocalEditor) {
         title = { Text(if (start) "Started" else "Ended") },
         text = { TimePicker(state) },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                 val picked = day.withHour(state.hour).withMinute(state.minute).withSecond(0).withNano(0).toInstant().toEpochMilli()
                 if (start) {
                     // Moving the start keeps the duration.
@@ -993,7 +994,7 @@ private fun WorkoutTimes(session: Session, editor: LocalEditor) {
                 picking = null
             }) { Text("OK") }
         },
-        dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { picking = null }) { Text("Cancel") } },
     )
 }
 
@@ -1027,10 +1028,10 @@ private fun SetTimerToolbar(timer: SetTimer, now: Long, title: String, onExpand:
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                IconButton(onClick = onExpand) { Icon(Icons.Filled.OpenInFull, "Full screen timer", Modifier.size(18.dp)) }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onExpand) { Icon(Icons.Filled.OpenInFull, "Full screen timer", Modifier.size(18.dp)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { active.cancelSetTimer() }) { Icon(Icons.Filled.Close, "Cancel timer") }
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { active.cancelSetTimer() }) { Icon(Icons.Filled.Close, "Cancel timer") }
                 Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.Bottom) {
                     Text(
                         if (ready) "${(-elapsed + 999) / 1000}" else formatClock(logged),
@@ -1045,7 +1046,7 @@ private fun SetTimerToolbar(timer: SetTimer, now: Long, title: String, onExpand:
                 if (ready) {
                     FilledTonalButton(onClick = { active.goNow() }, shapes = ButtonDefaults.shapes()) { Text("Go") }
                 } else {
-                    IconButton(onClick = { if (timer.paused) active.resumeSetTimer() else active.pauseSetTimer() }) {
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { if (timer.paused) active.resumeSetTimer() else active.pauseSetTimer() }) {
                         Icon(if (timer.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (timer.paused) "Resume" else "Pause")
                     }
                     Button(onClick = { active.finishSetTimer() }, shapes = ButtonDefaults.shapes()) { Text("Done") }
@@ -1191,9 +1192,9 @@ private fun PoolSettings(session: Session, store: SessionStore) {
                 val draw = session.poolDraw ?: DEFAULT_POOL_DRAW
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     Text("Draws by default", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 32.dp))
-                    IconButton(onClick = { store.update { it.copy(poolDraw = (draw - 1).coerceAtLeast(1)) } }, enabled = draw > 1) { Icon(Icons.Filled.Remove, "Fewer") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { store.update { it.copy(poolDraw = (draw - 1).coerceAtLeast(1)) } }, enabled = draw > 1) { Icon(Icons.Filled.Remove, "Fewer") }
                     Text(if (count > 0) "$draw of $count" else "$draw", style = MaterialTheme.typography.titleSmallEmphasized)
-                    IconButton(onClick = { store.update { it.copy(poolDraw = draw + 1) } }) { Icon(Icons.Filled.Add, "More") }
+                    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { store.update { it.copy(poolDraw = draw + 1) } }) { Icon(Icons.Filled.Add, "More") }
                 }
             }
         }

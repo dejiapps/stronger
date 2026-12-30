@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -114,7 +116,7 @@ fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = M
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(Icons.Filled.Search, null) },
         trailingIcon = {
-            if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, "Clear search") }
+            if (query.isNotEmpty()) IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onQuery("") }) { Icon(Icons.Filled.Close, "Clear search") }
         },
         singleLine = true,
         shape = CircleShape,
@@ -180,8 +182,8 @@ fun ExercisePickerDialog(
             topBar = {
                 TopAppBar(
                     title = { Text(title) },
-                    navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") } },
-                    actions = { TextButton(onClick = { creating = true }) { Text("New") } },
+                    navigationIcon = { IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDismiss) { Icon(Icons.Filled.Close, "Close") } },
+                    actions = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { creating = true }) { Text("New") } },
                 )
             },
             floatingActionButton = {
@@ -333,6 +335,7 @@ fun ExerciseEditorSheet(
             )
             VSpace(24.dp)
             Button(
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     if (guess != null) {
                         val shownPart = guess.bodyPart ?: DEFAULT_PART

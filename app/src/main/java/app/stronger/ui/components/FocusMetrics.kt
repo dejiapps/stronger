@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -117,10 +118,10 @@ fun FocusPickerSheet(exercise: ExerciseEntity, onSave: (String?) -> Unit, onDism
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { onSave(null); onDismiss() }) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = { onSave(null); onDismiss() }) {
                     Text("Default (${defaultFocus(exercise.tracking, exercise.isAssisted).label})")
                 }
-                Button(onClick = {
+                Button(shapes = ButtonDefaults.shapes(), onClick = {
                     onSave(app.stronger.data.encodeFocus(options.filter { it in chosen }))
                     onDismiss()
                 }) { Text("Save") }
