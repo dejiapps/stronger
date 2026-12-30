@@ -2,6 +2,14 @@
 
 What changed in each release. `scripts/release.sh --publish` adds a section here and puts the same notes in the GitHub release, which the app's Settings > Changelog shows.
 
+## 1.0.32 (2026-12-29)
+
+- Fade the reorder list with the theme's springs (#44)
+- Use the larger Material 3 Expressive floating buttons (#43)
+- Update Compose Material 3 to 1.5.0 (#42)
+- Morph every button's shape while it is pressed (#41)
+- Use Material 3 Expressive menus (#40)
+
 ## 1.0.31 (2026-12-29)
 
 The numbers and labels on a past workout's summary card and the Profile card are readable in light and dark mode. No more pop-up after each cloud sync that worked; you are still told when one fails.
